@@ -2,16 +2,16 @@
 
 Objetivo: resolver la [prueba técnica](docs/prueba_tecnica/enunciado.md) escribiendo un prompt de alto nivel, al estilo de los [prompts del Build Day](docs/build_day/build_day_prompts.md), construir la prueba de concepto con Claude Fable 5.2 y pulirla con Claude Opus.
 
-Leyenda: ✅ hecho · ⬜ pendiente · ★ paso añadido al plan original
+Leyenda: ✅ hecho · 🟡 en discusión · ⬜ pendiente · ★ paso añadido al plan original
 
 ## Fase A — Preparación
 
 | # | Paso | Resultado |
 |---|---|---|
 | ✅ 0 ★ | Organizar el repo, transcribir los prompts y el enunciado | `docs/` |
-| ⬜ 1 | Investigar en internet prompts de alto nivel y documentación de Fable 5.2 (blogs de Anthropic, proyectos de ejemplo, guías de prompting para agentes) | `docs/investigacion.md` con fuentes enlazadas |
-| ⬜ 2 ★ | Revisar el entorno: Python, Ollama y qué modelo cabe en tu hardware, Docker | Sección "Entorno" en `docs/decisiones.md` |
-| ⬜ 3 ★ | Elegir las fuentes de datos: cuáles son legales y viables, cuánto volumen hay en 6 meses, qué ventana de fechas define "mes 1…6" y qué nombre de empresa usar | Sección "Fuentes" en `docs/decisiones.md` |
+| ✅ 1 | Investigar en internet prompts de alto nivel y documentación de Fable 5.2 (blogs de Anthropic, proyectos de ejemplo, guías de prompting para agentes) | `docs/investigacion.md` con fuentes enlazadas |
+| ✅ 2 ★ | Revisar el entorno: Python, Ollama y qué modelo cabe en tu hardware, Docker | Sección "Entorno" en `docs/decisiones.md` |
+| 🟡 3 ★ | Elegir las fuentes de datos: cuáles son legales y viables, cuánto volumen hay en 6 meses, qué ventana de fechas define "mes 1…6" y qué nombre de empresa usar | Sección "Fuentes" en `docs/decisiones.md` |
 
 ## Fase B — Diseño
 
