@@ -112,3 +112,84 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
   No hay datos suficientes para responder: la pregunta se refiere a un periodo fuera de la ventana de análisis. La base cubre julio de 2022 a diciembre de 2022 (meses 1 a 6) y solo incluye los registros ya cargados y analizados.
   ```
   Citations show date and source (see F07 and the evaluation report: `[1] 2022-11-30 · amazon2023 (reseña de cliente) · "..." · id ...`, `[2] 2022-11-29 · web_noticias (noticia del sector, samsung.com) · "..."`). `uv run pytest -q tests/test_chatbot.py` → `10 passed`.
+
+## F19 — Evaluation of the 6 assignment questions (done)
+- `aicomprar/eval.py` (`python -m aicomprar.eval` or `python -m aicomprar evaluar`): asks the 6 questions through `responder`, computes the ground truth with its own SQL (it does not import the chatbot's statistics module), checks every criterion of `criterios_aceptacion.md`, prints a PASS/FAIL table, writes `docs/resultados/evaluacion_6_preguntas.md` (checks, truth, answer, citations, and whether the code had to add the key figures) and exits 0 only if all 6 pass.
+- **Interpretations noted:** ties share first place (Q5 topic, Q6 category); Q3 passes with 2 of the top 3 in any of three rankings (categories by reviews, categories by votes, products by votes); Q4 "scarce" = fewer than 30 enriched reviews mention a promotion; a percentage counts when it is stated next to its sentiment word and at least one such figure is within ±5 pp.
+- **Verified (final code, 120 reviews + 170 news enriched):** `uv run python -m aicomprar.eval; echo exit=$?` →
+  ```
+  1  PASA      ¿Qué opinó la gente sobre la empresa AI Comprar SAS durante el Mes 1?
+  2  PASA      ¿Cuál fue la percepción general de los usuarios durante la primera temporada?
+  3  PASA      ¿Qué productos tuvieron mayor visibilidad o interés por parte de los usuarios durante los meses 3 y 4?
+  4  PASA      ¿Qué descuentos o promociones generaron mayor interacción?
+  5  PASA      ¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?
+  6  PASA      ¿Qué productos o categorías recibieron mejores comentarios?
+  6 de 6 preguntas pasan. Informe: docs\resultados\evaluacion_6_preguntas.md
+  exit=0
+  ```
+  It was run three times during the build (twice on earlier versions of the answer step): 6 of 6 each time, about 5 minutes per run. In the final run the LLM stated every key figure itself (0 of 6 answers needed the code to add them). Full suite: `uv run pytest -q` → `62 passed` (51 s, includes one real-LLM test).
+
+---
+
+# Handoff for Opus
+
+**State:** F01–F08, F10–F13 and F19 are `true`. Branch `poc-fable`, one commit per feature, nothing pushed. Not started: F09, F14–F18, F20–F25. The README was not touched.
+
+## What exists
+| Piece | Where |
+|---|---|
+| Settings (env vars, window helpers) | `aicomprar/config.py`, `.env.example` |
+| `Registro` contract, taxonomy | `aicomprar/registro.py` |
+| Sources (registry `FUENTES`) | `aicomprar/fuentes/amazon2023.py`, `web_noticias.py`, `config/consultas_noticias.yaml` |
+| DB access, upsert, schema | `aicomprar/db.py`, `sql/schema.sql`, `docker-compose.yml` (only `db`, host port 5433) |
+| LLM and embeddings providers | `aicomprar/proveedores.py` |
+| Enrichment (LLM) | `aicomprar/enriquecimiento.py` |
+| Indexing and filtered vector search | `aicomprar/busqueda.py` |
+| Chatbot flow | `aicomprar/chatbot/` (`filtros.py` → `estadisticas.py` → `busqueda` → `respuesta.py`, orchestrated in `flujo.py`) |
+| 6-question evaluation | `aicomprar/eval.py` → `docs/resultados/evaluacion_6_preguntas.md` |
+| CLI | `aicomprar/cli.py` |
+| Tests (62) | `tests/` (DB tests use a throwaway schema; fakes for LLM and embeddings in `conftest.py`) |
+
+**Database now:** 3,000 reviews (500 per month) and 170 news, all 3,170 with embeddings; 120 reviews (20 per month) and the 170 news enriched with the LLM, 0 failures.
+
+## Commands
+```
+docker compose up -d db
+uv sync
+uv run python -m aicomprar ingestar                 # both sources, idempotent (news come from the cache)
+uv run python -m aicomprar enriquecer --por-mes 20  # resumable; news always included
+uv run python -m aicomprar indexar                  # embeddings that are missing
+uv run python -m aicomprar estado                   # counts per source and month
+uv run python -m aicomprar preguntar "¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?"
+uv run python -m aicomprar buscar "la batería dura muy poco" --temporada 2 --sentimiento negativo
+uv run python -m aicomprar.eval                     # exit code 0 = 6 of 6
+uv run pytest -q                                    # add -m "not ollama" to skip the real-LLM test
+```
+
+## What you need to continue
+- **UI (F14–F16):** `from aicomprar.chatbot import responder`; `responder(pregunta)` returns `Respuesta` with `texto` (markdown), `citas` (each `Cita`: `numero, id, fecha, fuente, tipo, extracto, url, medio, producto, categoria, rating, sentimiento`), `filtros`, `periodo`, `estadisticas` (raw figures per intent) and `suficiente`. Every expected failure is an `aicomprar.errores.ErrorApp` subclass (`BaseDatosError`, `ProveedorError`) whose `str()` is a Spanish message ready to show. One answer takes 30–60 s on this CPU, so show a spinner. The company name comes from `EMPRESA_NOMBRE`.
+- **Trends panel (F15):** reuse the functions in `aicomprar/chatbot/estadisticas.py` (`distribucion_sentimiento`, `temas_por_sentimiento`, `top_categorias`, `top_promociones`, `categorias_mejor_valoradas`) with `FiltrosBusqueda(meses=[m])` or `FiltrosBusqueda(temporada=t)`.
+- **Sentiment comparison (F09):** `enriquecimiento` has one row per `(registro_id, metodo)`; the LLM uses `metodo='llm'`. Add rows with `metodo='pysentimiento'` and `'estrellas'`. The chatbot reads only `llm` (`JOIN_ENRIQUECIMIENTO` in `busqueda.py`). The LLM never sees the star rating.
+- **Providers (F17):** implement the `LLM` / `Embeddings` protocols and register them in `PROVEEDORES_LLM` / `PROVEEDORES_EMBEDDINGS` in `proveedores.py`. `generar(..., esquema=<JSON Schema>)` must return JSON text when a schema is given.
+- **600-review sample (F18):** `uv run python -m aicomprar enriquecer --por-mes 100` enriches only the 480 missing reviews (the sample is nested), about 70 minutes at 8.6 s per review. Full base: `--por-mes 0` (about 7 h). `--limite N` caps a run; `enriquecer(conn, por_mes=..., limite=...)` returns counts for the overnight script. `eval.evaluar()` returns the results; `eval.main()` returns the exit code.
+- **Docker (F20):** inside compose use `DATABASE_URL=postgresql://aicomprar:aicomprar@db:5432/aicomprar` and `OLLAMA_HOST=http://ollama:11434`. The ingest needs `data/` mounted (`DATA_DIR` overrides the path); the first run scans the 1 GB metadata file once (about a minute) and caches it in `data/processed/`.
+
+## Decisions I made (all noted above in each feature)
+1. Host port 5433 for Postgres; extra columns `error` and `creado_en` in `enriquecimiento`.
+2. Statistics universe: sentiment, topics and promotions over enriched reviews; volume and interaction over all loaded reviews; news only in promotion statistics.
+3. Closed lists for topics and promotions (in `enriquecimiento.py`), in Spanish; "oferta o descuento" is the generic bucket.
+4. The enrichment sample is proportional by month and star bucket and nested by id hash.
+5. LLM filters are validated against the question; `fuera_de_ventana` is decided only by rules.
+6. The code guarantees the key SQL figures in every answer and builds the citation list itself; the LLM writes the prose.
+7. News outlet is stored in `marca`; news category is "Otros".
+
+## Caveats to keep in mind
+- **Small sample:** with 20 reviews per month the figures are coarse (Q6's best category is "TV y video" with 5 of 5 positive, exactly the minimum). After enriching 600, raise `MIN_RESENAS_RANKING` (20 is reasonable) and re-run the evaluation.
+- **What the evaluation does not catch:** it checks that the right figure, topic or category is present and that citations exist with the right dates; it does not detect a wrong extra claim in the LLM prose. Reading the reports I saw the 7B model over-interpret once (Q4: it inferred customer interest from news mentions) and quote English review text despite the instruction.
+- **Promotions:** only 1 of 120 enriched reviews mentions a promotion, so Q4 rests on news mentions and the answer says so. News have no interaction metric.
+- **News noise:** a few RSS results are off-topic (sports, entertainment); they get no promotion label and do not affect the rankings, but they are in the base and in the export.
+- **`ingestar` does not delete:** changing the sample size or the category rules leaves old rows; see the data quality pass above.
+- **Not verified by me:** anything in Docker beyond the `db` service, and running from a clean clone.
+
+## Build cost
+`python scripts/costo_sesion.py --modelo fable --salida docs/resultados/costo_construccion.md` → see `docs/resultados/costo_construccion.md` (generated just before the last commit, so it leaves out the final wrap-up calls).
