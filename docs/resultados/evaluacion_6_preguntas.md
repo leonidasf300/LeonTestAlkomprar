@@ -1,50 +1,49 @@
 # Evaluación de las 6 preguntas del enunciado
 
-Generado por `python -m aicomprar.eval` el 2026-12-19 14:27. Modelo: `qwen2.5:7b`. Base enriquecida al momento: 120 reseñas y 170 noticias. La verdad de referencia se calcula con SQL independiente del chatbot.
+Generado por `python -m aicomprar.eval` el 2026-12-19 15:52. Modelo: `qwen2.5:7b`. Base enriquecida al momento: 600 reseñas y 170 noticias. La verdad de referencia se calcula con SQL independiente del chatbot.
 
 **Resultado: 6 de 6 preguntas pasan.**
 
 | # | Pregunta | Resultado | Tiempo | Verdad según SQL |
 |---|---|---|---|---|
-| 1 | ¿Qué opinó la gente sobre la empresa AI Comprar SAS durante el Mes 1? | ✅ PASA | 39 s | sentimiento de julio: positivo 75.0%, neutro 0.0%, negativo 25.0% |
-| 2 | ¿Cuál fue la percepción general de los usuarios durante la primera temporada? | ✅ PASA | 47 s | sentimiento predominante de la temporada 1: positivo (66.7%) |
-| 3 | ¿Qué productos tuvieron mayor visibilidad o interés por parte de los usuarios durante los meses 3 y 4? | ✅ PASA | 54 s | top 3 por reseñas: ['Accesorios', 'Audio', 'Cámaras y seguridad']; top 3 por votos de utilidad: ['Accesorios', 'Computadores y tablets', 'Cámaras y seguridad']; top 3 productos: ['Amazon Fire HD 8 tablet, 8” HD Display, ', 'TECH8 USA, Beautiful Mouse Mover, Jiggle', 'She’s Birdie–The Original Personal Safet'] |
-| 4 | ¿Qué descuentos o promociones generaron mayor interacción? | ✅ PASA | 36 s | top 3 promociones o eventos más mencionados: ['oferta o descuento', 'Black Friday', 'Prime Day']; reseñas con promoción: 1 |
-| 5 | ¿Cuáles fueron las principales quejas de los usuarios durante el mes 5? | ✅ PASA | 36 s | tema de queja n.º 1 de noviembre: ['funcionamiento'] (4 reseñas negativas) |
-| 6 | ¿Qué productos o categorías recibieron mejores comentarios? | ✅ PASA | 28 s | categoría con mayor % positivo (mínimo 5 reseñas): ['TV y video'] (100.0%) |
+| 1 | ¿Qué opinó la gente sobre la empresa AI Comprar SAS durante el Mes 1? | ✅ PASA | 49 s | sentimiento de julio: positivo 75.0%, neutro 3.0%, negativo 22.0% |
+| 2 | ¿Cuál fue la percepción general de los usuarios durante la primera temporada? | ✅ PASA | 48 s | sentimiento predominante de la temporada 1: positivo (70.0%) |
+| 3 | ¿Qué productos tuvieron mayor visibilidad o interés por parte de los usuarios durante los meses 3 y 4? | ✅ PASA | 55 s | top 3 por reseñas: ['Accesorios', 'Audio', 'Cámaras y seguridad']; top 3 por votos de utilidad: ['Accesorios', 'Computadores y tablets', 'Cámaras y seguridad']; top 3 productos: ['Amazon Fire HD 8 tablet, 8” HD Display, ', 'TECH8 USA, Beautiful Mouse Mover, Jiggle', 'She’s Birdie–The Original Personal Safet'] |
+| 4 | ¿Qué descuentos o promociones generaron mayor interacción? | ✅ PASA | 39 s | top 3 promociones o eventos más mencionados: ['oferta o descuento', 'Black Friday', 'Prime Day']; reseñas con promoción: 1 |
+| 5 | ¿Cuáles fueron las principales quejas de los usuarios durante el mes 5? | ✅ PASA | 42 s | tema de queja n.º 1 de noviembre: ['funcionamiento'] (22 reseñas negativas) |
+| 6 | ¿Qué productos o categorías recibieron mejores comentarios? | ✅ PASA | 41 s | categoría con mayor % positivo (mínimo 20 reseñas): ['Accesorios'] (73.6%) |
 
 ## Pregunta 1: PASA
 
 **¿Qué opinó la gente sobre la empresa AI Comprar SAS durante el Mes 1?**
 
 - ✅ respuesta en español
-- ✅ al menos 2 citas (tiene 3)
+- ✅ al menos 2 citas (tiene 4)
 - ✅ todas las citas existen en la base
 - ✅ todas las citas son de julio de 2022
 - ✅ positivo: SQL 75.0%, respuesta [75.0] (±5 pp)
-- ✅ neutro: SQL 0.0%, respuesta [0.0, 25.0] (±5 pp)
-- ✅ negativo: SQL 25.0%, respuesta [25.0] (±5 pp)
+- ✅ neutro: SQL 3.0%, respuesta [3.0, 22.0] (±5 pp)
+- ✅ negativo: SQL 22.0%, respuesta [22.0] (±5 pp)
 
 Periodo detectado: julio de 2022 (mes 1) · intención: `opinion_general` · filtros por: llm · cifras clave añadidas por el código: no
 
 Respuesta del chatbot:
 
-> De 20 reseñas de clientes analizadas en julio de 2022 (mes 1), el sentimiento fue 75% positivo, 0% neutro y 25% negativo; predomina el sentimiento positivo. Los temas más frecuentes en las reseñas positivas incluyen funcionamiento (11 reseñas), calidad (7), diseño (5) y precio u oferta (4). En las reseñas negativas, los temas más frecuentes son funcionamiento (5 reseñas), precio u oferta (2) y diseño (1).
-> 
-> Las reseñas positivas destacan la facilidad de uso y la calidad del producto, como en la reseña del altavoz portátil de EDUPLINK [1], que recibió 5 estrellas y el ratón ergonómico de KKUOD [2], que también obtuvo 5 estrellas. En contraste, las reseñas negativas mencionan problemas de funcionamiento y precios altos, como en la tarjeta de memoria Nextbase [5], que solo obtuvo 1 estrella debido a su costo. [1][2][5]
+> De 100 reseñas de clientes analizadas en julio de 2022 (mes 1), el sentimiento fue 75% positivo, 3% neutro y 22% negativo; predomina el sentimiento positivo. Los temas más frecuentes en las reseñas positivas incluyen funcionamiento (53 reseñas), calidad (41), facilidad de uso (22) y precio u oferta (16). En las reseñas negativas, los temas más mencionados son funcionamiento (17 reseñas), precio u oferta (11), calidad (4) y entrega (2). Las reseñas positivas destacan la calidad y el funcionamiento de los productos, como la cámara Reolink Indoor Security Camera [1] y el reloj inteligente Smart Watch [2]. En contraste, las reseñas negativas se centran en problemas de funcionamiento y precios, como el caso del sensor CPVAN Motion Sensor Alarm [6]. [1][2][3]
 
 Citas:
 
-- [1] 2022-07-09 · amazon2023 (reseña de cliente) · "Great buy. Got for daughter bday. She loves it. Easy to set up. Great sound. Easy to carry around. Idk what else to say..but go add this to your cart now!" · id amazon2023:96e6295d2b36e70d
-- [2] 2022-07-07 · amazon2023 (reseña de cliente) · "GREAST BASIC MOUSE. The mouse for my PC died after 5 years. Needed a new one and didn't want to spend a lot. The KKOUD mouse is PERFECT. Plug is and use. VERY comfortable to use and quiet!!!!" · id amazon2023:a32216eca96ac7a6
-- [5] 2022-07-10 · amazon2023 (reseña de cliente) · "It works, but is expensive.. I had to you this card as my camera would not work with Nextbase. It works but, very expensive." · id amazon2023:f8da3d571b3c8139
+- [1] 2022-07-18 · amazon2023 (reseña de cliente) · "Works really well. I don’t use it permanently in a spot. I just use it whenever I need and it’s as simply as plugging it in and going to the app. Sometimes it loses connection but all you need to do is refresh the app and it reconnects. Cool little camera for the price." · id amazon2023:04d8e47300ef91b7
+- [2] 2022-07-05 · amazon2023 (reseña de cliente) · "Save some money!. Save yourself a ton of money and order this. I’ve had it 2 weeks now and just love it. You can read complete text messages and even take phone calls just like the A brand watch but tons cheaper. I love the variety of watch faces. Time is accurate and steps…" · id amazon2023:e558f3f70a5e1838
+- [3] 2022-07-13 · amazon2023 (reseña de cliente) · "The Best Camera at Night. This is really the best night vision camera I've seen. I've another 6 cameras and they are all IPC-T5442TM-AS, which are very good at night. But, I was looking for something better. All cameras I've had over the last seven years have had great images…" · id amazon2023:c5d91146dedd19c2
+- [6] 2022-07-21 · amazon2023 (reseña de cliente) · "BETTER THAN NOTHING. This sensor is a hit and miss kind of thing. It is not accurate 100% of the time. Even though is easy to install once is set to work the same triggers won't activate the alarm always. The sound is a bit loud and in no way comparable to a car alarm. I don't…" · id amazon2023:38939933f271c79c
 
 ## Pregunta 2: PASA
 
 **¿Cuál fue la percepción general de los usuarios durante la primera temporada?**
 
 - ✅ respuesta en español
-- ✅ al menos 2 citas (tiene 6)
+- ✅ al menos 2 citas (tiene 2)
 - ✅ todas las citas existen en la base
 - ✅ todas las citas son de julio de 2022 a septiembre de 2022
 - ✅ reporta que predomina el sentimiento positivo
@@ -53,18 +52,12 @@ Periodo detectado: julio de 2022 a septiembre de 2022 (temporada 1) · intenció
 
 Respuesta del chatbot:
 
-> De 60 reseñas de clientes analizadas en julio de 2022 a septiembre de 2022 (temporada 1), el sentimiento fue 67% positivo, 10% neutro y 23% negativo; predomina el sentimiento positivo. Los temas más frecuentes en las reseñas positivas incluyen funcionamiento, calidad, diseño y precio, con 28 reseñas mencionando funcionamiento, 19 calidad, 14 diseño y 12 precio. En las reseñas negativas, los problemas más comunes fueron funcionamiento y precio, con 13 reseñas mencionando funcionamiento y 6 precio. 
-> 
-> Las reseñas positivas destacan la calidad y el diseño de los productos, como en la reseña de las cámaras LaView Outdoor Security Cameras [1], mientras que las negativas mencionan problemas de funcionamiento, como en la reseña del Logitech HD Pro Webcam C920 [4]. Según las fuentes [1] y [2], los clientes valoran la calidad y el rendimiento de los productos, pero también se han quejado de problemas de funcionamiento y durabilidad, como en la reseña del PROGRACE Kids Camera Waterproof [5]. [3] y [6] muestran que los clientes están satisfechos con el rendimiento y la calidad de los productos, pero también experimentan problemas de durabilidad y satisfacción, respectivamente.
+> De 300 reseñas de clientes analizadas en julio de 2022 a septiembre de 2022 (temporada 1), el sentimiento fue 70% positivo, 5% neutro y 25% negativo; predomina el sentimiento positivo. Los temas más frecuentes en las reseñas positivas incluyen funcionamiento (136 reseñas), calidad (112) y facilidad de uso (56). En las reseñas negativas, los usuarios se quejaron principalmente del funcionamiento (67 reseñas), precio u oferta (25) y devolución (6). Las reseñas positivas destacan la facilidad de uso y la calidad, mientras que las negativas mencionan problemas de funcionamiento y precios. [1] [3]
 
 Citas:
 
-- [1] 2022-09-29 · amazon2023 (reseña de cliente) · "Look nice. These look nice. They seem fairly straightforward to install. If you’re not sure how, call a professional to make sure it’s done right Overall they seem nice for the price. I’d say the quality matches the price on these I think" · id amazon2023:6ca266b7d70664b4
-- [2] 2022-09-06 · amazon2023 (reseña de cliente) · "Excellent. Good quality sound. Long battery life. Very satisfied with this purchase." · id amazon2023:9b28bec46697faaa
-- [3] 2022-09-05 · amazon2023 (reseña de cliente) · "Excellent phone for price. Beautiful condition. Not a scratch. Battery at 85%. For a 5 year old phone I’ll take it. The 8 plus is my favorite. Home button, fingerprint scanner, and nice sized display. I also love the look.. the glass back is absolutely beautiful." · id amazon2023:ffd13fdaf35e099c
-- [4] 2022-08-30 · amazon2023 (reseña de cliente) · "Camera arrive non functional. Camera doesn't work what a waste of time ordering just to return and refund. Do people actually test products anymore?" · id amazon2023:b924483e49176414
-- [5] 2022-07-05 · amazon2023 (reseña de cliente) · "Didn't last long. Bought this for my 11 year old son for his birthday. At first it worked great but then the case started leaking water. Now the camera doesn't work. It got water in the waterproof case and then obviously got water into the camera. Now it doesn't work at all. Was…" · id amazon2023:5c702d6fa289e1c3
-- [6] 2022-09-15 · amazon2023 (reseña de cliente) · "I’m okay, but not as happy with the Paperwhite as I was with my much older Kindle. So far - after a few weeks - I’m lukewarm on the Kindle Paperwhite Essentials Bundle including Kindle Paperwhite. I had a Kindle for a number of years that I loved. It was back about 10-13 years…" · id amazon2023:0109ef8e20c736e8
+- [1] 2022-09-02 · amazon2023 (reseña de cliente) · "We love it!. A cute edition to my kitchen counter! I have my family photos as my home screen and We love it. I love that I can watch my shows while cooking + cleaning and check on my security system around the house with just a voice message!" · id amazon2023:b94386ec2e09c3d9
+- [3] 2022-07-22 · amazon2023 (reseña de cliente) · "Tv. TV was e a sy to install and set up. Great picture quality." · id amazon2023:421d1a440386a457
 
 ## Pregunta 3: PASA
 
@@ -114,9 +107,9 @@ Periodo detectado: julio de 2022 a diciembre de 2022 (toda la ventana) · intenc
 
 Respuesta del chatbot:
 
-> La promoción o evento más mencionado en julio de 2022 a diciembre de 2022 (toda la ventana) fue Black Friday: 11 menciones (0 en reseñas de clientes, 11 en noticias del sector), 0 votos de utilidad en reseñas; le siguen Prime Day y Día sin IVA. Limitación: solo 1 de 120 reseñas de clientes analizadas mencionan una promoción, así que la interacción (votos de utilidad) se mide con pocos datos; las noticias son contexto del sector, no opiniones de clientes.
+> La promoción o evento más mencionado en julio de 2022 a diciembre de 2022 (toda la ventana) fue Black Friday: 11 menciones (0 en reseñas de clientes, 11 en noticias del sector), 0 votos de utilidad en reseñas; le siguen Prime Day y Día sin IVA. Limitación: solo 1 de 600 reseñas de clientes analizadas mencionan una promoción, así que la interacción (votos de utilidad) se mide con pocos datos; las noticias son contexto del sector, no opiniones de clientes.
 > 
-> Según las noticias del sector, el Día del Shopping y el Festival Cordillera también generaron menciones, aunque no se reflejaron en las reseñas de clientes [3][4]. La mayoría de las menciones (20) corresponden a ofertas o descuentos sin un evento con nombre, lo que sugiere que los clientes estaban más interesados en las ofertas generales que en eventos específicos [5].
+> Según las noticias del sector, el Día del Shopping y el Festival Cordillera también generaron menciones, pero no alcanzaron el número de menciones de Black Friday, Prime Day y Día sin IVA [3][4][5].
 
 Citas:
 
@@ -129,7 +122,7 @@ Citas:
 **¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?**
 
 - ✅ respuesta en español
-- ✅ al menos 2 citas (tiene 4)
+- ✅ al menos 2 citas (tiene 3)
 - ✅ todas las citas existen en la base
 - ✅ incluye el tema de queja n.º 1 (['funcionamiento'])
 - ✅ las citas son reseñas negativas de noviembre
@@ -138,33 +131,33 @@ Periodo detectado: noviembre de 2022 (mes 5) · intención: `quejas` · filtros 
 
 Respuesta del chatbot:
 
-> El principal tema de queja en noviembre de 2022 (mes 5) fue funcionamiento (4 de 4 reseñas negativas), seguido de calidad (1 reseña) y diseño (1 reseña). Las quejas se centraron en problemas de durabilidad del producto [1], volumen insuficiente en auriculares [2], latencia auditiva en un altavoz [3], y problemas de cierre en una mochila [4]. Estos problemas indican que los usuarios experimentaron fallas en la funcionalidad y satisfacción con la calidad y diseño de los productos. [1][2][3][4]
+> El principal tema de queja en noviembre de 2022 (mes 5) fue funcionamiento (22 de 22 reseñas negativas), seguido de calidad (7 reseñas) y diseño (3 reseñas). Las quejas sobre funcionamiento se centraron en problemas de estabilidad y durabilidad, como en el caso del Microsoft Surface Laptop 3, que presentó problemas de funcionamiento continuos [1]. Las quejas de calidad se refirieron a productos que no cumplieron con las expectativas, como el router ASUS RT-AC1200_V2 que presentó problemas de cobertura [3]. Las quejas de diseño, aunque menos frecuentes, se centraron en productos que no cumplieron con las expectativas de robustez, como el MYDASH 12.5" Portable DVD Player [5].
 
 Citas:
 
-- [1] 2022-11-30 · amazon2023 (reseña de cliente) · "Easy set up, but durability an issue.. I ordered this product July 5, 2022. Worked great right out of the box and set up was super simple. I'm able to extend my work laptop onto some peripherals to make working on it much easier. However, on November 30, 2022, one HDMI port…" · id amazon2023:705b9193658adff0
-- [2] 2022-11-17 · amazon2023 (reseña de cliente) · "More quiet than expected. The volume doesn’t go up high enough." · id amazon2023:f4c547ece26ff5f9
-- [3] 2022-11-26 · amazon2023 (reseña de cliente) · "Audio latency" · id amazon2023:eae159946ceefcae
-- [4] 2022-11-15 · amazon2023 (reseña de cliente) · "Unzips. This is a dull looking backpack and the zip gets undone as soon as you put anything in the bag." · id amazon2023:d9f68ee68c024ecc
+- [1] 2022-11-26 · amazon2023 (reseña de cliente) · "Pretty but unreliable: has basically always had crashing issues and trouble turning back on. I've had this laptop for about 2.5 years. I want to replace it, but feel like a laptop should last at least 4 years before replacement. The touchscreen is great, and the laptop is…" · id amazon2023:f516311c8053820d
+- [3] 2022-11-10 · amazon2023 (reseña de cliente) · "I ordered a new unit, I got a refurbished one. I thought I had ordered a new router, but when it came in it said it was refurbished. The description says it had 3,000 sf range. It does not. My house is 1,070 square feet, and I had dead spots. I bought an extender so I was able…" · id amazon2023:977435593c83242c
+- [5] 2022-11-16 · amazon2023 (reseña de cliente) · "Flimsy and cheap. I was hoping for a more sturdy product. Quiet cheap and when you connect to the tv it continues to play on the DVD player with sound. So you hear both tv and player playing at the same time….it never transfers to the tv. So annoying and waste of money bc it…" · id amazon2023:373e9ba8edeaa418
 
 ## Pregunta 6: PASA
 
 **¿Qué productos o categorías recibieron mejores comentarios?**
 
 - ✅ respuesta en español
-- ✅ al menos 2 citas (tiene 4)
+- ✅ al menos 2 citas (tiene 5)
 - ✅ todas las citas existen en la base
-- ✅ nombra la categoría mejor valorada (['TV y video'])
+- ✅ nombra la categoría mejor valorada (['Accesorios'])
 
 Periodo detectado: julio de 2022 a diciembre de 2022 (toda la ventana) · intención: `mejor_valorados` · filtros por: llm · cifras clave añadidas por el código: no
 
 Respuesta del chatbot:
 
-> La categoría con mejores comentarios en julio de 2022 a diciembre de 2022 (toda la ventana) fue TV y video: 100% de reseñas positivas (5 de 5), calificación promedio 5.0 estrellas; le siguen Cámaras y seguridad y Audio. En TV y video, los clientes destacaron productos como la Toshiba 43-inch Class V35 Series LED Full HD Smart Fire TV y el ONOAYO 5G WiFi Projector, ambas con calificaciones de 5 estrellas [1][2]. En Cámaras y seguridad, los clientes recomendaron el Blink Video Doorbell y el Canon EOS M50 Mark II, también con calificaciones excelentes [4][5].
+> La categoría con mejores comentarios en julio de 2022 a diciembre de 2022 (toda la ventana) fue Accesorios: 74% de reseñas positivas (270 de 367), calificación promedio 4.2 estrellas; le siguen TV y video y Cámaras y seguridad. Los productos de Accesorios recibieron reseñas muy positivas, como el 2-Year Protection Plan para el Fire TV Cube [1] y el DTTO New iPad Mini 6th Generation Case [2]. Las reseñas de TV y video también fueron excelentes, con productos como el SuperSonic 1080p LED Widescreen HDTV [4] y el Fire TV Stick 4K [6]. Las reseñas de Cámaras y seguridad, aunque menos frecuentes, también fueron positivas [3]. [1][2][3]
 
 Citas:
 
-- [1] 2022-07-19 · amazon2023 (reseña de cliente) · "Great picture. Great tv....Great picture and sound" · id amazon2023:c3feb0bc4aba197f
-- [2] 2022-07-29 · amazon2023 (reseña de cliente) · "Amazing Projector. I purchased this projector since I don't want to put a TV and TV stand in my bedroom, I have to say that I was a little hesitant at first, but in the end I was not disappointed at all, in fact, it far exceeded my expectations. The projector is very light and…" · id amazon2023:160d1afbac9c3fae
-- [4] 2022-12-03 · amazon2023 (reseña de cliente) · "good. 100 porciento recomendado" · id amazon2023:7f2955e51fcd7a4a
-- [5] 2022-10-06 · amazon2023 (reseña de cliente) · "Perfect Beginners Camera. Love how easy it is to use! Good price point. Great kit!" · id amazon2023:8ee85a440568217a
+- [1] 2022-12-01 · amazon2023 (reseña de cliente) · "Awesome Product, Working as expected ... Excellent.. Squaretrade should enact coverage now .." · id amazon2023:555bc15acdde2adb
+- [2] 2022-07-16 · amazon2023 (reseña de cliente) · "Looks Good. I like it. It looks good!" · id amazon2023:99606862e5b1f947
+- [3] 2022-11-16 · amazon2023 (reseña de cliente) · "Very Nicely Made. This is a nice case, way better than the one that I replaced that cost twice as much 4 years ago. I'd buy another one if I ever need one." · id amazon2023:8d810c740448b38c
+- [4] 2022-08-26 · amazon2023 (reseña de cliente) · "Great Television for Kitchen and Office. I like the small footprint of this product and the channels come in good." · id amazon2023:f29f0acb28f41a39
+- [6] 2022-10-24 · amazon2023 (reseña de cliente) · "Easy. Great product great prices" · id amazon2023:519894c0aad069b5

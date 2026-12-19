@@ -89,6 +89,6 @@ def get_config() -> Config:
         hf_embeddings_url=env("HF_EMBEDDINGS_URL",
                               "https://router.huggingface.co/hf-inference/models/BAAI/bge-m3/pipeline/feature-extraction"),
         database_url=env("DATABASE_URL", "postgresql://aicomprar:aicomprar@localhost:5433/aicomprar"),
-        min_resenas_ranking=int(env("MIN_RESENAS_RANKING", "5")),
+        min_resenas_ranking=int(env("MIN_RESENAS_RANKING", "20")),
         dir_datos=Path(env("DATA_DIR", str(RAIZ / "data"))),
     )

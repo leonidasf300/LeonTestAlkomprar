@@ -117,7 +117,9 @@ def generar(conn) -> str:
     cfg = get_config()
     resumen = tendencias.resumen_base(conn)
     categorias = tendencias.categorias_por_temporada(conn)
-    ranking = [c for c in categorias if c["enriquecidas"] >= cfg.min_resenas_ranking]
+    for c in categorias:
+        c["votos_por_resena"] = round(c["interacciones"] / c["resenas"], 2)
+        c["en_ranking"] = "sí" if c["enriquecidas"] >= cfg.min_resenas_ranking else "no"
     secciones = [
         ("Base analizada", tabla([resumen])),
         ("1. Volumen, estrellas y votos útiles por mes (todas las reseñas cargadas)", tabla(estrellas_por_mes(conn))),
@@ -126,8 +128,8 @@ def generar(conn) -> str:
         ("4. Temas de las reseñas negativas por temporada", tabla(temas_por_temporada(conn, "negativo"))),
         ("5. Temas de las reseñas positivas por temporada", tabla(temas_por_temporada(conn, "positivo"))),
         ("6. Principales temas de queja por mes", tabla(tendencias.quejas_por_mes(conn))),
-        (f"7. Categorías por temporada (ranking: al menos {cfg.min_resenas_ranking} reseñas analizadas)",
-         tabla(ranking)),
+        (f"7. Categorías por temporada (entran al ranking con al menos {cfg.min_resenas_ranking} reseñas analizadas)",
+         tabla(categorias)),
         ("8. Noticias por mes y cuántas mencionan una promoción o evento", tabla(noticias_por_mes(conn))),
         ("9. Promociones o eventos con nombre, por mes", tabla(tendencias.promociones_por_mes(conn))),
         ("10. Reseñas que mencionan una promoción o evento", tabla(resenas_con_promocion(conn))),

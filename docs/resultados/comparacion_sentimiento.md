@@ -2,30 +2,30 @@
 
 Generado con `python -m aicomprar comparar-sentimiento`. Se regenera solo al relanzar el comando.
 
-**Base:** 154 reseñas de Amazon (julio–diciembre de 2022) que tienen las tres etiquetas. La referencia son las estrellas de la reseña: 1–2 = negativo, 3 = neutro, 4–5 = positivo. Distribución de la referencia: 108 positivas, 14 neutras y 32 negativas.
+**Base:** 3 reseñas de Amazon (julio–diciembre de 2022) que tienen las tres etiquetas. La referencia son las estrellas de la reseña: 1–2 = negativo, 3 = neutro, 4–5 = positivo. Distribución de la referencia: 1 positivas, 1 neutras y 1 negativas.
 
 | Método | Exactitud | F1 macro |
 |---|---:|---:|
-| LLM local (`qwen2.5:7b`, sin ver las estrellas) | 81,8 % | 63,9 % |
-| pysentimiento (BERTweet en inglés) | 81,8 % | 63,5 % |
+| LLM local (`qwen2.5:7b`, sin ver las estrellas) | 66,7 % | 55,6 % |
+| pysentimiento (BERTweet en inglés) | 100,0 % | 100,0 % |
 
-Acuerdo entre el LLM y pysentimiento: 86,4 %.
+Acuerdo entre el LLM y pysentimiento: 66,7 %.
 
 ## Matriz de confusión — LLM
 
 | Estrellas \ Predicción | positivo | neutro | negativo | Total |
 |---|---:|---:|---:|---:|
-| **positivo** | 92 | 9 | 7 | 108 |
-| **neutro** | 2 | 3 | 9 | 14 |
-| **negativo** | 0 | 1 | 31 | 32 |
+| **positivo** | 1 | 0 | 0 | 1 |
+| **neutro** | 1 | 0 | 0 | 1 |
+| **negativo** | 0 | 0 | 1 | 1 |
 
 ## Matriz de confusión — pysentimiento
 
 | Estrellas \ Predicción | positivo | neutro | negativo | Total |
 |---|---:|---:|---:|---:|
-| **positivo** | 94 | 9 | 5 | 108 |
-| **neutro** | 2 | 3 | 9 | 14 |
-| **negativo** | 1 | 2 | 29 | 32 |
+| **positivo** | 1 | 0 | 0 | 1 |
+| **neutro** | 0 | 1 | 0 | 1 |
+| **negativo** | 0 | 0 | 1 | 1 |
 
 ## Cómo leerlo
 
