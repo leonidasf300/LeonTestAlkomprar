@@ -1,0 +1,168 @@
+"""Command line: python -m aicomprar <comando>. Run with --help to list the commands."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from collections import Counter
+
+from . import db
+from .config import RAIZ, get_config
+from .errores import ErrorApp
+from .fuentes import crear_fuente
+from .fuentes.web_noticias import FuenteWebNoticias
+
+log = logging.getLogger("aicomprar")
+
+
+def _configurar_logs(detalle: bool) -> None:
+    """Console at INFO (or DEBUG) plus a persistent file in logs/aicomprar.log."""
+    dir_logs = RAIZ / "logs"
+    dir_logs.mkdir(exist_ok=True)
+    formato = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+    logging.basicConfig(level=logging.DEBUG if detalle else logging.INFO, format=formato, datefmt="%H:%M:%S",
+                        handlers=[logging.StreamHandler(sys.stderr),
+                                  logging.FileHandler(dir_logs / "aicomprar.log", encoding="utf-8")])
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def _tabla(titulo: str, conteo: Counter) -> None:
+    print(f"  {titulo}:")
+    for clave, n in sorted(conteo.items(), key=lambda kv: (isinstance(kv[0], str), kv[0] if not isinstance(kv[0], str) else -kv[1])):
+        print(f"    {clave!s:<28} {n:>6}")
+
+
+# --- data commands -----------------------------------------------------------------
+def cmd_init_db(args) -> int:
+    with db.conectar() as conn:
+        db.aplicar_esquema(conn)
+    print("Esquema aplicado: tablas registros, enriquecimiento y embeddings.")
+    return 0
+
+
+def cmd_recolectar(args) -> int:
+    """Collect news into the local cache and report; nothing is written to the database."""
+    cfg = get_config()
+    fuente = FuenteWebNoticias(cfg)
+    registros = list(fuente.registros())
+    r = fuente.resumen
+    print(f"Noticias recolectadas: {r.noticias} dentro de la ventana ({cfg.descripcion_ventana()})")
+    print(f"  peticiones de red: {r.peticiones} · respuestas desde caché: {r.desde_cache} · errores: {r.errores}"
+          f" · duplicadas descartadas: {r.duplicadas}")
+    _tabla("por mes", Counter(reg.mes for reg in registros))
+    if not registros:
+        print("No se obtuvo ninguna noticia. Revise la conexión o config/consultas_noticias.yaml.")
+        return 1
+    return 0
+
+
+def cmd_ingestar(args) -> int:
+    """Read every active source, report counts and upsert into Postgres (idempotent)."""
+    cfg = get_config()
+    nombres = args.fuentes.split(",") if args.fuentes else list(cfg.data_sources)
+    with db.conectar() as conn:
+        db.aplicar_esquema(conn)
+        for nombre in nombres:
+            opciones = {}
+            if nombre == "amazon2023" and args.muestra_por_mes is not None:
+                opciones["muestra_por_mes"] = args.muestra_por_mes
+            registros = list(crear_fuente(nombre.strip(), cfg, **opciones).registros())
+            guardados = db.guardar_registros(conn, registros)
+            conn.commit()
+            print(f"Fuente {nombre}: {guardados} registros cargados")
+            if registros:
+                _tabla("por mes", Counter(r.mes for r in registros))
+                _tabla("por categoría", Counter(r.categoria for r in registros))
+            else:
+                print("  (la fuente no entregó registros)")
+        total = db.consultar(conn, "SELECT fuente, count(*) AS n FROM registros GROUP BY fuente ORDER BY fuente")
+    print("Total en la base: " + (" · ".join(f"{f['fuente']} {f['n']}" for f in total) or "0 registros"))
+    return 0
+
+
+# --- enrichment and embeddings -----------------------------------------------------
+def cmd_enriquecer(args) -> int:
+    from .enriquecimiento import enriquecer
+    with db.conectar() as conn:
+        r = enriquecer(conn, por_mes=args.por_mes or None, limite=args.limite,
+                       fuentes=args.fuentes.split(",") if args.fuentes else None,
+                       reintentar_fallidos=args.reintentar_fallidos)
+    por_registro = f" ({r.segundos / r.procesados:.1f} s por registro)" if r.procesados else ""
+    print(f"Enriquecidos en esta corrida: {r.procesados}{por_registro} · fallidos marcados: {r.fallidos} · "
+          f"pendientes de la muestra: {r.pendientes}")
+    return 0
+
+
+def cmd_indexar(args) -> int:
+    from .busqueda import indexar
+    with db.conectar() as conn:
+        n = indexar(conn, limite=args.limite, solo_enriquecidos=args.solo_enriquecidos)
+    print(f"Embeddings generados en esta corrida: {n}")
+    return 0
+
+
+def cmd_estado(args) -> int:
+    """Counts per source and month: loaded, enriched (LLM), failed and embedded."""
+    with db.conectar() as conn:
+        filas = db.consultar(conn, """
+            SELECT r.fuente, r.mes, count(*) AS registros, count(e.registro_id) AS enriquecidos,
+                   count(e.error) AS fallidos, count(v.registro_id) AS con_embedding
+            FROM registros r
+            LEFT JOIN enriquecimiento e ON e.registro_id = r.id AND e.metodo = 'llm'
+            LEFT JOIN embeddings v ON v.registro_id = r.id
+            GROUP BY r.fuente, r.mes ORDER BY r.fuente, r.mes""")
+    if not filas:
+        print("La base está vacía. Ejecute: python -m aicomprar ingestar")
+        return 0
+    print(f"{'fuente':<14}{'mes':>4}{'registros':>11}{'enriquecidos':>14}{'fallidos':>10}{'embeddings':>12}")
+    for f in filas:
+        print(f"{f['fuente']:<14}{f['mes']:>4}{f['registros']:>11}{f['enriquecidos']:>14}{f['fallidos']:>10}"
+              f"{f['con_embedding']:>12}")
+    print(f"{'total':<18}" + "".join(f"{sum(f[c] for f in filas):>{a}}" for c, a in
+                                     (("registros", 11), ("enriquecidos", 14), ("fallidos", 10), ("con_embedding", 12))))
+    return 0
+
+
+def construir_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="aicomprar", description="Percepción de clientes y chatbot de AI Comprar SAS")
+    parser.add_argument("-v", "--detalle", action="store_true", help="logs detallados (DEBUG)")
+    sub = parser.add_subparsers(dest="comando", required=True)
+
+    sub.add_parser("init-db", help="aplica el esquema SQL (idempotente)").set_defaults(func=cmd_init_db)
+    sub.add_parser("recolectar", help="recolecta noticias por RSS (con caché) y reporta").set_defaults(func=cmd_recolectar)
+    p = sub.add_parser("ingestar", help="lee las fuentes activas y carga la base (idempotente)")
+    p.add_argument("--fuentes", help="lista separada por comas; por defecto DATA_SOURCES")
+    p.add_argument("--muestra-por-mes", type=int, help="reseñas por mes de la muestra estratificada (0 = todas)")
+    p.set_defaults(func=cmd_ingestar)
+
+    p = sub.add_parser("enriquecer", help="enriquece con el LLM los pendientes de la muestra (reanudable)")
+    p.add_argument("--por-mes", type=int, default=20, help="reseñas por mes de la muestra (0 = todas); las noticias van completas")
+    p.add_argument("--limite", type=int, help="máximo de registros a procesar en esta corrida")
+    p.add_argument("--fuentes", help="solo estas fuentes (separadas por comas)")
+    p.add_argument("--reintentar-fallidos", action="store_true", help="reprocesa los registros marcados con error")
+    p.set_defaults(func=cmd_enriquecer)
+
+    p = sub.add_parser("indexar", help="genera los embeddings que falten (reanudable)")
+    p.add_argument("--limite", type=int, help="máximo de registros en esta corrida")
+    p.add_argument("--solo-enriquecidos", action="store_true", help="solo registros ya enriquecidos")
+    p.set_defaults(func=cmd_indexar)
+
+    sub.add_parser("estado", help="conteos de registros, enriquecidos y embeddings").set_defaults(func=cmd_estado)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    for flujo in (sys.stdout, sys.stderr):
+        flujo.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
+    args = construir_parser().parse_args(argv)
+    _configurar_logs(args.detalle)
+    try:
+        return args.func(args)
+    except ErrorApp as e:
+        log.error("%s", e)
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\nInterrumpido. Puede relanzar el comando: continúa donde quedó.", file=sys.stderr)
+        return 130

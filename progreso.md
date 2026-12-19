@@ -30,3 +30,15 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 - `aicomprar/registro.py`: pydantic `Registro` (extra fields forbidden); `mes` and `temporada` are derived from `fecha` and the configured window, and a date outside the window is rejected.
 - `tests/test_contrato_fuentes.py`: the same contract check runs for every registered source over small fixtures (no network, no data needed) and over the real local data of the active sources.
 - **Verified:** `uv run pytest -q` → `15 passed`.
+
+## F04 — amazon2023 source (done)
+- Reads reviews + metadata from `data/raw/amazon2023`, keeps the window and only reviews with metadata, drops exact duplicates and reviews under 20 characters, hashes the author, maps Amazon paths to the 7-category taxonomy and samples by month and category (proportional, 3 % floor per category, deterministic by id hash).
+- The 1 GB metadata file is scanned once and cached trimmed in `data/processed/amazon2023_meta_ventana.jsonl` (delete it to rebuild).
+- **Note:** the local data now has 137,592 reviews in the window and 62,478 with metadata (more than the 41,792 in datasets.md, the metadata download went further). 10 % of them have no Amazon category and map to "Otros".
+- **Verified:** `uv run python -m aicomprar ingestar` →
+  ```
+  amazon2023: 137592 reviews in the window, 62478 with metadata
+  Fuente amazon2023: 3000 registros cargados
+    por mes: 1 500 · 2 500 · 3 500 · 4 500 · 5 500 · 6 500
+    por categoría: Accesorios 1753 · Audio 427 · Otros 389 · Cámaras y seguridad 161 · Computadores y tablets 90 · TV y video 90 · Celulares y wearables 90
+  ```
