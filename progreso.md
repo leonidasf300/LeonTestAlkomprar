@@ -209,3 +209,16 @@ uv run pytest -q                                    # add -m "not ollama" to ski
   pysentimiento  exactitud  81.8 %  F1 macro  63.5 %  (n=154)
   ```
   `uv run pytest -q tests/test_sentimiento.py` → `3 passed`. Re-run after the 600-review enrichment (F18) to refresh the report.
+
+## F14–F16 — Streamlit UI, trends panel and error handling (done)
+- `aicomprar/ui.py` (run with `uv run streamlit run aicomprar/ui.py`, http://localhost:8501). Two tabs:
+  - **Chat:** the 6 assignment questions as example buttons, `st.chat_input`, spinner while `responder` runs, the answer in markdown, the analysed period, and an expander "Fuentes citadas (n)" with date, type, product or outlet, stars, sentiment, excerpt, category, link and record id. "No hay datos suficientes" answers are shown as a warning.
+  - **Tendencias:** KPIs (loaded reviews, AI-analysed reviews, news, window), sentiment % by month, complaint topics by month (top 5 topics), named events and promotions by month (reviews + news, with the caveat that news are context), and categories per season (reviews, interactions, analysed, % positive). Queries in `aicomprar/tendencias.py`, cached 2 min (`st.cache_data`), refresh button in the sidebar.
+- **Errors (F16):** every call goes through `ejecutar()`: `ErrorApp` subclasses are shown as their Spanish message, anything else is logged and shown as a generic message. `.streamlit/config.toml` sets `showErrorDetails = "none"`, so Streamlit never shows a traceback. Empty base and no enriched rows show guidance instead of empty charts.
+- Company name comes from `EMPRESA_NOMBRE` (title, page title and question 1).
+- **Verified:**
+  - Server: `curl localhost:8501/_stcore/health` → `ok`; `GET /` → 200.
+  - Real end-to-end question through the UI (AppTest, no fakes, real Ollama and Postgres, 54 s on a busy CPU): "¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?" → "El principal tema de queja en noviembre de 2022 (mes 5) fue funcionamiento (9 de 9 reseñas negativas), seguido de calidad (4 reseñas) y diseño (2 reseñas)…", caption "Periodo analizado: noviembre de 2022 (mes 5)", expander "📎 Fuentes citadas (3)" with dated Amazon reviews, stars, sentiment, links and ids; no errors or exceptions.
+  - `uv run pytest -q tests/test_ui.py` → `4 passed`: app renders both tabs, 6 example buttons, the trends subheaders and KPIs; database down → "No se pudo conectar a la base de datos…" with no traceback; Ollama unreachable → "No se pudo conectar con Ollama…" with no traceback (simulated with `OLLAMA_HOST=http://localhost:1`, the same connection-refused failure as a stopped Ollama, so the running enrichment was not interrupted); chat renders answer, period and citations.
+  - Full suite: `uv run pytest -q -m "not ollama"` → `68 passed`.
+- No browser screenshot: the Chrome extension was not connected; AppTest drives the real script instead.

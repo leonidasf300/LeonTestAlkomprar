@@ -1,0 +1,203 @@
+"""Streamlit UI for Marketing: grounded chat with citations (F14) and a trends panel (F15).
+
+Run: uv run streamlit run aicomprar/ui.py
+Every expected failure (database or Ollama down, empty data) is shown as a clear Spanish message (F16);
+unexpected ones are logged and shown as a generic message, never as a traceback.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import pandas as pd
+import streamlit as st
+
+from aicomprar import db, tendencias
+from aicomprar.chatbot import Respuesta, responder
+from aicomprar.config import get_config
+from aicomprar.errores import ErrorApp
+
+log = logging.getLogger("aicomprar.ui")
+cfg = get_config()
+
+PREGUNTAS_EJEMPLO = [
+    f"¿Qué opinó la gente sobre la empresa {cfg.empresa_nombre} durante el Mes 1?",
+    "¿Cuál fue la percepción general de los usuarios durante la primera temporada?",
+    "¿Qué productos tuvieron mayor visibilidad o interés por parte de los usuarios durante los meses 3 y 4?",
+    "¿Qué descuentos o promociones generaron mayor interacción?",
+    "¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?",
+    "¿Qué productos o categorías recibieron mejores comentarios?",
+]
+ICONO_SENTIMIENTO = {"positivo": "🟢", "neutro": "⚪", "negativo": "🔴"}
+COLORES_SENTIMIENTO = {"positivo": "#2e7d32", "neutro": "#9e9e9e", "negativo": "#c62828"}
+
+st.set_page_config(page_title=f"{cfg.empresa_nombre} · Percepción de clientes", page_icon="💬", layout="wide")
+
+
+def ejecutar(funcion, *args, **kwargs):
+    """Run a call and turn every failure into a message in the UI. Returns None on failure."""
+    try:
+        return funcion(*args, **kwargs)
+    except ErrorApp as e:
+        st.error(str(e))
+    except Exception:  # noqa: BLE001 - last line of defence: log it, show a clean message
+        log.exception("Unexpected error in the UI")
+        st.error("Ocurrió un error inesperado. Revise los logs de la aplicación e intente de nuevo.")
+    return None
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def datos_tendencias() -> dict:
+    with db.conectar() as conn:
+        return {
+            "resumen": tendencias.resumen_base(conn),
+            "sentimiento": tendencias.sentimiento_por_mes(conn),
+            "quejas": tendencias.quejas_por_mes(conn),
+            "categorias": tendencias.categorias_por_temporada(conn),
+            "promociones": tendencias.promociones_por_mes(conn),
+        }
+
+
+# --- chat ---------------------------------------------------------------------------------
+def mostrar_citas(r: Respuesta) -> None:
+    if not r.citas:
+        return
+    with st.expander(f"📎 Fuentes citadas ({len(r.citas)})"):
+        for c in r.citas:
+            origen = c.medio if c.tipo.startswith("noticia") and c.medio else c.producto or c.fuente
+            detalle = [f"**[{c.numero}]** {c.fecha:%Y-%m-%d}", c.tipo, origen or ""]
+            if c.rating:
+                detalle.append("★" * c.rating)
+            if c.sentimiento:
+                detalle.append(f"{ICONO_SENTIMIENTO.get(c.sentimiento, '')} {c.sentimiento}")
+            st.markdown(" · ".join(x for x in detalle if x))
+            st.caption(f"“{c.extracto}”")
+            enlaces = [f"categoría: {c.categoria}"] if c.categoria else []
+            if c.url:
+                enlaces.append(f"[ver fuente]({c.url})")
+            enlaces.append(f"id `{c.id}`")
+            st.caption(" · ".join(enlaces))
+
+
+def mostrar_respuesta(r: Respuesta) -> None:
+    if not r.suficiente:
+        st.warning(r.texto)
+    else:
+        st.markdown(r.texto)
+    if r.periodo:
+        st.caption(f"Periodo analizado: {r.periodo}")
+    mostrar_citas(r)
+
+
+def pestana_chat() -> None:
+    if "historial" not in st.session_state:
+        st.session_state.historial = []   # list of (pregunta, Respuesta | None)
+
+    with st.expander("💡 Preguntas de ejemplo (las 6 del área de Mercadeo)", expanded=not st.session_state.historial):
+        for i, p in enumerate(PREGUNTAS_EJEMPLO):
+            if st.button(p, key=f"ejemplo_{i}", width="stretch"):
+                st.session_state.pendiente = p
+
+    for pregunta, respuesta in st.session_state.historial:
+        with st.chat_message("user"):
+            st.markdown(pregunta)
+        if respuesta is not None:
+            with st.chat_message("assistant"):
+                mostrar_respuesta(respuesta)
+
+    pregunta = st.chat_input("Pregunte sobre la percepción de los clientes…") or st.session_state.pop("pendiente", None)
+    if not pregunta:
+        return
+    with st.chat_message("user"):
+        st.markdown(pregunta)
+    with st.chat_message("assistant"):
+        with st.spinner("Analizando las reseñas y noticias (en CPU puede tardar hasta un minuto)…"):
+            respuesta = ejecutar(responder, pregunta)
+        if respuesta is not None:
+            mostrar_respuesta(respuesta)
+    st.session_state.historial.append((pregunta, respuesta))
+
+
+# --- trends panel ------------------------------------------------------------------------
+def pestana_tendencias() -> None:
+    datos = ejecutar(datos_tendencias)
+    if datos is None:
+        return
+    res = datos["resumen"]
+    if not res["resenas"]:
+        st.info("La base está vacía. Cargue los datos con: `python -m aicomprar ingestar`.")
+        return
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Reseñas cargadas", f"{res['resenas']:,}".replace(",", "."))
+    c2.metric("Reseñas analizadas con IA", f"{res['resenas_enriquecidas']:,}".replace(",", "."))
+    c3.metric("Noticias del sector", res["noticias"])
+    c4.metric("Ventana", f"{res['desde']:%b %Y} – {res['hasta']:%b %Y}")
+    st.caption("El sentimiento, los temas y las promociones se calculan sobre las reseñas analizadas con IA; "
+               "el volumen y la interacción, sobre todas las reseñas cargadas.")
+
+    if not datos["sentimiento"]:
+        st.info("Aún no hay reseñas analizadas. Ejecute: `python -m aicomprar enriquecer`.")
+        return
+
+    st.subheader("Sentimiento por mes")
+    df = pd.DataFrame(datos["sentimiento"])
+    df["mes"] = df["mes"].map(lambda m: tendencias.etiqueta_mes(cfg, m))
+    tabla = df.pivot(index="mes", columns="sentimiento", values="pct").fillna(0)
+    tabla = tabla[[s for s in ("positivo", "neutro", "negativo") if s in tabla.columns]]
+    st.bar_chart(tabla, color=[COLORES_SENTIMIENTO[s] for s in tabla.columns], y_label="% de reseñas")
+
+    izq, der = st.columns(2)
+    with izq:
+        st.subheader("Temas de queja por mes")
+        if datos["quejas"]:
+            dq = pd.DataFrame(datos["quejas"])
+            dq["mes"] = dq["mes"].map(lambda m: tendencias.etiqueta_mes(cfg, m))
+            st.bar_chart(dq.pivot(index="mes", columns="tema", values="n").fillna(0), y_label="reseñas negativas")
+        else:
+            st.info("No hay reseñas negativas analizadas.")
+    with der:
+        st.subheader("Eventos y promociones mencionados")
+        if datos["promociones"]:
+            dp = pd.DataFrame(datos["promociones"])
+            dp["mes"] = dp["mes"].map(lambda m: tendencias.etiqueta_mes(cfg, m))
+            dp["menciones"] = dp["en_resenas"] + dp["en_noticias"]
+            st.bar_chart(dp.pivot_table(index="mes", columns="promo", values="menciones", aggfunc="sum").fillna(0),
+                         y_label="menciones (reseñas + noticias)")
+            st.caption("Las noticias del sector dan contexto de campañas; no cuentan como opinión de clientes.")
+        else:
+            st.info("No hay menciones de promociones en los registros analizados.")
+
+    st.subheader("Categorías por temporada")
+    dc = pd.DataFrame(datos["categorias"])
+    for temporada, columna in zip((1, 2), st.columns(2)):
+        meses = cfg.meses_de_temporada(temporada)
+        with columna:
+            st.markdown(f"**Temporada {temporada}** ({cfg.nombre_mes(meses[0])} a {cfg.nombre_mes(meses[-1])})")
+            sub = dc[dc["temporada"] == temporada].drop(columns="temporada").head(8)
+            st.dataframe(sub.rename(columns={"categoria": "Categoría", "resenas": "Reseñas",
+                                             "interacciones": "Interacciones", "enriquecidas": "Analizadas",
+                                             "pct_positivo": "% positivo"}),
+                         hide_index=True, width="stretch")
+
+
+# --- page --------------------------------------------------------------------------------
+st.title(f"💬 {cfg.empresa_nombre} · Percepción de clientes")
+st.caption("Reseñas reales de clientes de electrónica (Amazon Reviews 2023, julio–diciembre de 2022) y noticias "
+           "del sector, analizadas con un LLM local. Cada respuesta cita fecha, fuente y extracto.")
+
+with st.sidebar:
+    st.markdown("### Configuración")
+    st.markdown(f"- LLM: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
+                f"- Embeddings: `{cfg.embeddings_provider}` · `{cfg.embeddings_model}`\n"
+                f"- Ventana: {cfg.descripcion_ventana()}")
+    if st.button("🔄 Actualizar tendencias"):
+        datos_tendencias.clear()
+    if st.button("🧹 Limpiar conversación"):
+        st.session_state.historial = []
+
+chat, panel = st.tabs(["💬 Chat", "📈 Tendencias"])
+with chat:
+    pestana_chat()
+with panel:
+    pestana_tendencias()

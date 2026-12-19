@@ -1,0 +1,9 @@
+[client]
+showErrorDetails = "none"   # never show tracebacks to Marketing users (F16)
+toolbarMode = "minimal"
+
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
