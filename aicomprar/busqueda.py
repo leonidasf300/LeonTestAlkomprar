@@ -29,6 +29,7 @@ class FiltrosBusqueda:
     categoria: str | None = None
     fuente: str | None = None
     canal: str | None = None
+    producto_id: str | None = None
     temas: list[str] | None = None      # any of these topics (LLM enrichment)
     con_promo: bool = False             # only records whose enrichment mentions a promotion or event
 
@@ -83,6 +84,9 @@ def condiciones_sql(f: FiltrosBusqueda, params: dict) -> str:
     if f.fuente:
         conds.append("r.fuente = %(fuente)s")
         params["fuente"] = f.fuente
+    if f.producto_id:
+        conds.append("r.producto_id = %(producto_id)s")
+        params["producto_id"] = f.producto_id
     if f.canal:
         conds.append("r.canal = %(canal)s")
         params["canal"] = f.canal

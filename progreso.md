@@ -79,3 +79,16 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 - Reviewing the first 6-question run showed "Otros" in the top categories: 13 % of the sample had no Amazon category path, mostly Amazon and Apple devices (Fire tablets, Echo, iPad). Those products are now mapped by **product title** (`categoria_por_titulo`: the keyword that appears first decides). Review text is cleaned of `<br />` and `[[VIDEOID:...]]` placeholders.
 - Re-ingested; because the sample is stratified by category, 94 reviews left the sample and 94 entered. The stale ones were deleted with a one-off statement (`DELETE FROM registros WHERE fuente='amazon2023' AND id <> ALL(<ids of the new sample>)`); none of them was enriched, since both samples follow the same id-hash order. `ingestar` never deletes on its own.
 - **Verified:** `uv run python -m aicomprar ingestar --fuentes amazon2023` → 500 per month; `Accesorios 1835 · Audio 520 · Cámaras y seguridad 220 · Computadores y tablets 127 · TV y video 117 · Otros 91 · Celulares y wearables 90`. Contract and mapping tests pass.
+
+## F10 — Embeddings and filtered search (done)
+- `aicomprar/busqueda.py`: `indexar` embeds every record without a vector (bge-m3 via Ollama, batches of 16, enriched first, resumable); `buscar(conn, consulta, FiltrosBusqueda, k)` orders by cosine distance in pgvector with filters for months, season, sentiment, category, source, channel, topics, promotion and product. `SET LOCAL hnsw.iterative_scan = 'relaxed_order'` keeps the HNSW index returning k rows under selective filters.
+- **Verified:** all 3,170 records indexed (`estado` → `total 3170 · enriquecidos 290 · fallidos 0 · embeddings 3170`; ~3 records/s). Spanish queries find English reviews and respect the filters:
+  ```
+  $ uv run python -m aicomprar buscar "la batería dura muy poco" --temporada 2 --sentimiento negativo -k 3
+  0.550 · 2022-10-24 · mes 4 · amazon2023 · Accesorios · negativo · The unit melted as soon as we put batteries in it ...
+  0.549 · 2022-10-14 · mes 4 · amazon2023 · Accesorios · negativo · Not able to handle use. This product got hot really easy ...
+  0.538 · 2022-10-23 · mes 4 · amazon2023 · Celulares y wearables · negativo · Stopped syncing. It started off great, but within a couple of months ...
+  $ uv run python -m aicomprar buscar "descuentos de Black Friday en televisores" --fuente web_noticias --mes 5 -k 3
+  0.674 · 2022-11-24 · mes 5 · web_noticias · Otros · positivo · Consejos para elegir el televisor ideal en la semana de Blue Friday - samsung.com ...
+  ```
+  `uv run pytest -q tests/test_busqueda.py` → `2 passed` (month, season, sentiment, category and source filters; idempotent indexing).
