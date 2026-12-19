@@ -7,7 +7,7 @@ import pytest
 
 from aicomprar.config import get_config
 from aicomprar.fuentes import FUENTES
-from aicomprar.fuentes.amazon2023 import FuenteAmazon2023, mapear_categoria
+from aicomprar.fuentes.amazon2023 import FuenteAmazon2023, categoria_por_titulo, limpiar_texto, mapear_categoria
 from aicomprar.fuentes.web_noticias import FuenteWebNoticias
 from aicomprar.registro import CANALES, TAXONOMIA, Registro
 
@@ -91,6 +91,24 @@ def test_amazon_filtra_ventana_metadata_y_duplicados():
 ])
 def test_mapeo_de_categorias(ruta, esperada):
     assert mapear_categoria(ruta) == esperada
+
+
+@pytest.mark.parametrize("titulo, esperada", [
+    ('Fire HD 8 Tablet (8" HD Display, 16 GB) with Standing Case', "Computadores y tablets"),
+    ("All-New Wall Mount for Echo Dot", "Accesorios"),
+    ("Amazon Fire TV Stick 4K with Alexa Voice Remote", "TV y video"),
+    ("Beats Studio3 Wireless Noise Cancelling Over-Ear Headphones", "Audio"),
+    ("2-Year Protection Plan for Fire TV Cube", "Accesorios"),
+    ("Apple iPhone SE 3rd Gen, 128GB", "Celulares y wearables"),
+    ("Blink Mini compact indoor smart security camera", "Cámaras y seguridad"),
+    ("Mystery gadget", "Otros"),
+])
+def test_categoria_por_titulo_cuando_no_hay_ruta(titulo, esperada):
+    assert categoria_por_titulo(titulo) == esperada == mapear_categoria([], titulo)
+
+
+def test_limpieza_del_texto_de_las_resenas():
+    assert limpiar_texto("Great.<br /><br />[[VIDEOID:abc123]] Love  it &amp; more") == "Great. Love it & more"
 
 
 def test_noticias_deduplica_y_sobrevive_sin_red(monkeypatch):

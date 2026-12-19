@@ -8,8 +8,10 @@ Alkomprar-style taxonomy and draws a sample stratified by month and category.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
+import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,13 +44,43 @@ DOMINIOS: tuple[tuple[str, tuple[str, ...]], ...] = (
 CLAVES_COMPUTADOR = ("computers & tablets", "monitors", "laptops", "desktops", "tablets")
 
 
-def mapear_categoria(ruta: list[str]) -> str:
-    """Map an Amazon category path to the Alkomprar-style taxonomy ('Otros' when nothing matches)."""
+# About 10 % of the products have no category path (mostly Amazon and Apple devices): they are mapped
+# by the product title. The keyword that appears first decides, because titles lead with the product
+# type ("Fire HD 8 Tablet ... with case" is a tablet, "Case for Fire HD 8 Tablet" is an accessory).
+CLAVES_TITULO: tuple[tuple[str, str], ...] = (
+    ("Accesorios", "case|cover|sleeve|protection plan|charger|cable|adapter|mount|stand|screen protector|remote|"
+                   "replacement|band|strap|dock|hub|keyboard|mouse|stylus|pencil|ink|cartridge|antenna|controller"),
+    ("Computadores y tablets", "tablet|ipad|kindle|laptop|macbook|chromebook|notebook|monitor|desktop|imac"),
+    ("TV y video", "tv|television|streaming|projector"),
+    ("Audio", "echo|headphone|earbud|airpods|speaker|sound ?bar|headset|beats"),
+    ("Celulares y wearables", "watch|iphone|phone|smartphone|fitness tracker"),
+    ("Cámaras y seguridad", "camera|doorbell|security|blink"),
+)
+
+
+def categoria_por_titulo(titulo: str) -> str:
+    """Taxonomy category from a product title, for products without an Amazon category path."""
+    hallazgos = [(m.start(), categoria) for categoria, patron in CLAVES_TITULO
+                 if (m := re.search(rf"\b(?:{patron})s?\b", titulo.lower()))]
+    return min(hallazgos)[1] if hallazgos else "Otros"
+
+
+def limpiar_texto(texto: str | None) -> str:
+    """Drop HTML line breaks and the media placeholders Amazon leaves in the raw review text."""
+    texto = re.sub(r"\[\[(?:VIDEOID|ASIN):[^\]]*\]\]|<br\s*/?>", " ", texto or "")
+    return html.unescape(re.sub(r"\s+", " ", texto)).strip()
+
+
+def mapear_categoria(ruta: list[str], titulo: str = "") -> str:
+    """Map an Amazon category path to the Alkomprar-style taxonomy ('Otros' when nothing matches).
+
+    Without a path, the product title decides.
+    """
     niveles = [n.lower() for n in ruta]
     if niveles and niveles[0] == "electronics":
         niveles = niveles[1:]
     if not niveles:
-        return "Otros"
+        return categoria_por_titulo(titulo)
     dominio, detalle = niveles[0], " > ".join(niveles[1:])
     if dominio.startswith(DOMINIOS_ACCESORIO) or any(clave in detalle for clave in CLAVES_ACCESORIO):
         return "Accesorios"
@@ -92,7 +124,8 @@ class FuenteAmazon2023:
                     continue
                 if not (ini <= ts < fin):
                     continue
-                if len((r.get("title") or "").strip()) + len((r.get("text") or "").strip()) < MIN_CARACTERES:
+                r["title"], r["text"] = limpiar_texto(r.get("title")), limpiar_texto(r.get("text"))
+                if len(r["title"]) + len(r["text"]) < MIN_CARACTERES:
                     continue
                 clave = (r.get("user_id"), r.get("asin"), ts)
                 if clave in vistos:  # the dataset contains exact duplicates
@@ -145,8 +178,8 @@ class FuenteAmazon2023:
             canal=CANAL_RESENA,
             url=f"https://www.amazon.com/dp/{r['parent_asin']}",
             autor_hash=hash_corto(self.nombre, str(r.get("user_id"))),
-            titulo=(r.get("title") or "").strip(),
-            texto=(r.get("text") or "").strip() or (r.get("title") or "").strip(),
+            titulo=r["title"],
+            texto=r["text"] or r["title"],
             idioma="en",
             rating=int(r["rating"]) if r.get("rating") else None,
             interacciones=int(r.get("helpful_vote") or 0),
@@ -156,7 +189,7 @@ class FuenteAmazon2023:
             marca=(m.get("store") or "").strip() or None,
             precio=precio,
             categoria_origen=" > ".join(ruta) or (m.get("main_category") or "Sin categoría"),
-            categoria=mapear_categoria(ruta),
+            categoria=mapear_categoria(ruta, m.get("title") or ""),
         )
 
     # --- sampling ------------------------------------------------------------------
