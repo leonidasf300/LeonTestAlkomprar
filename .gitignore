@@ -1,4 +1,4 @@
-﻿__pycache__/
+__pycache__/
 *.pyc
 .venv/
 venv/
@@ -7,6 +7,7 @@ venv/
 .idea/
 .vscode/
 data/
+*.egg-info/
 
-# Logs de ejecución
+# Run logs
 logs/

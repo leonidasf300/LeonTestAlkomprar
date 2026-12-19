@@ -15,3 +15,8 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
   - `meta_Electronics.jsonl`: metadata, partial, the last line may be truncated (skip it);
   - `appliances_2022plus.jsonl` and `meta_appliances_window.jsonl`: not used as the main source.
 - Next step: F01.
+
+## F01 — Project base (done)
+- `pyproject.toml` (pinned deps, `uv.lock`), Python 3.12 venv with `uv`, package `aicomprar/`, `.env.example` with every variable of arquitectura.md §6 plus the window and sample settings, `.gitignore` (the old one had a BOM that broke its first pattern).
+- Settings live in `aicomprar/config.py`; defaults equal the local setup, so no `.env` is needed to develop.
+- **Verified:** `uv run python -c "import aicomprar; ..."` → `aicomprar 0.1.0 | julio de 2022 a diciembre de 2022 (meses 1 a 6) | ('amazon2023', 'web_noticias')`.
