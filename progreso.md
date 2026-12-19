@@ -67,3 +67,10 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
   [3] 2022-11-15 · amazon2023 (reseña de cliente) · "Unzips. This is a dull looking backpack and the zip gets undone as soon as you put anything in the bag." · id amazon2023:d9f68ee68c024ecc
   ```
   The 3 cited ids exist: `SELECT count(*) FROM registros WHERE id IN (...)` → `3`.
+
+## F08 — LLM enrichment (done)
+- `aicomprar/enriquecimiento.py`: fixed English instructions (prompt cache), compact JSON `{"s","t","p","r"}` constrained by a JSON Schema (Ollama structured output) and validated with pydantic; closed lists for topics (10) and promotions (9 + none). The star rating is **not** sent to the LLM, so the F09 comparison is fair.
+- Invalid JSON: 2 retries, then the row is stored with default values (`neutro`, no topics) and an `error` text, logged at ERROR and excluded from statistics; `--reintentar-fallidos` reprocesses them. If Ollama is down the run stops with a clear message instead of flagging everything.
+- **Sample:** `--por-mes N` takes N reviews per month, proportional by star bucket (1–2, 3, 4–5); the ranking is fixed, so `--por-mes 100` contains the 20 already done. `--por-mes 0` = all reviews. News are always included. `--limite` caps one run; `--fuentes` restricts sources. One commit per record.
+- **Verified (real interruption):** `enriquecer --por-mes 20` started with `188 pending in the sample`; the process was killed after 6 records (`filas 108 · registros_distintos 108`); relaunching printed `182 pending in the sample` and continued (`filas 114 · registros_distintos 114 · fallidos 0`). Failed records: `uv run pytest -q tests/test_enriquecimiento.py` → `4 passed` (resumable without duplicates, invalid JSON → 3 attempts → flagged row + log line, proportional nested sample, Ollama down → clear message).
+- Speed on this CPU: 8.6 s per review.
