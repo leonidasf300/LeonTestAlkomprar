@@ -1,36 +1,38 @@
-# CLAUDE.md — Reglas de trabajo del proyecto
+# CLAUDE.md — Project working rules
 
-Proyecto: prueba técnica de Analista de IA. Se construye una solución de percepción de clientes y un chatbot para **AI Comprar SAS** (empresa ficticia).
+Project: technical test for an AI Analyst position. We build a customer-perception solution and a chatbot for **AI Comprar SAS** (a fictional company).
 
-## Documentos que mandan
-- Especificación: [docs/diseno/arquitectura.md](docs/diseno/arquitectura.md)
-- Decisiones ya tomadas (no se reabren): [docs/diseno/decisiones.md](docs/diseno/decisiones.md)
-- Enunciado original: [docs/contexto/prueba_tecnica/enunciado.md](docs/contexto/prueba_tecnica/enunciado.md)
-- Alineación con el enunciado y brechas: [docs/diseno/alineacion_enunciado.md](docs/diseno/alineacion_enunciado.md)
-- Definición de terminado: `features.json` y [docs/diseno/criterios_aceptacion.md](docs/diseno/criterios_aceptacion.md)
+**Working language: English** for code, comments, commit messages, `progreso.md` and any internal doc you create. Some reference docs are in Spanish; read them as they are. **Exception: the product speaks Spanish** — chatbot answers, UI text and the deliverables for the client (README, findings) are in Spanish.
 
-## Cómo trabajar
-- **Avanza una funcionalidad a la vez**, en el orden de `features.json`. Primero construye un esqueleto de punta a punta con pocos datos y luego amplía.
-- **Una funcionalidad solo pasa a `"passes": true` después de probarla de punta a punta**, como lo haría un usuario, no solo con tests unitarios. Anota en `progreso.md` el comando que la verifica y un extracto de su salida.
-- **No edites ni borres tests ni criterios para que pasen.** Si un criterio parece incorrecto, anótalo en `progreso.md` y sigue con el resto.
-- **Al terminar cada funcionalidad:** haz un commit con un mensaje descriptivo y añade una entrada breve en `progreso.md` (qué se hizo, cómo se verificó, qué sigue).
-- **Al empezar o retomar:** lee `progreso.md`, `git log --oneline -20` y `features.json`. Corre la verificación de lo ya hecho antes de seguir.
-- **Da avances breves en el chat** al empezar y periódicamente: qué estás haciendo y qué sigue.
-- **No te detengas a pedir confirmación** entre funcionalidades. Las decisiones de diseño ya están tomadas. Si algo no está definido, elige la opción más simple coherente con `arquitectura.md`, anótala en `progreso.md` y continúa.
-- **Reparto:** Fable construye el núcleo (F01–F08, F10–F13 y F19) y termina ahí. Opus construye el resto (F09, F14–F18, F20–F25). Cada uno solo marca en `true` las suyas. El proyecto termina cuando todas las entradas de `features.json` están en `"passes": true`.
+## Governing documents
+- Specification: [docs/diseno/arquitectura.md](docs/diseno/arquitectura.md)
+- Decisions already made (not to be reopened): [docs/diseno/decisiones.md](docs/diseno/decisiones.md)
+- Original assignment: [docs/contexto/prueba_tecnica/enunciado.md](docs/contexto/prueba_tecnica/enunciado.md)
+- Alignment with the assignment and gaps: [docs/diseno/alineacion_enunciado.md](docs/diseno/alineacion_enunciado.md)
+- Definition of done: `features.json` and [docs/diseno/criterios_aceptacion.md](docs/diseno/criterios_aceptacion.md)
 
-## Reglas técnicas
-- Python 3.12, con un venv creado por `uv` en `.venv/`. Las dependencias se fijan en `pyproject.toml` o `requirements.txt`.
-- Todo se configura por variables de entorno (`.env.example` en el repo; `.env` nunca se sube). Las variables están en la sección 6 de `arquitectura.md`.
-- Hay que manejar los errores de forma explícita: Ollama caído, base de datos no disponible, JSON inválido del LLM o datos vacíos. Siempre con un mensaje claro y sin trazas crudas en la interfaz.
-- Código modular y simple: la única abstracción obligatoria son los proveedores de LLM y de embeddings, y las fuentes. Nada de abstracciones para usos únicos.
-- **El enriquecimiento con LLM en CPU es lento:** Fable enriquece una muestra de 20 reseñas por mes (120) más las noticias; Opus enriquece después 100 por mes (600) en segundo plano y deja `scripts/completar_enriquecimiento.py`, reanudable e idempotente, para la base completa de noche. **Nadie enriquece la base completa dentro de una sesión de construcción.**
-- Los datos crudos están en `data/raw/amazon2023/` (ya descargados, fuera de git). No los vuelvas a descargar si existen.
-- Las respuestas del chatbot van **siempre en español** y citan fecha, fuente y extracto.
-- Borra los archivos temporales que crees para depurar.
+## How to work
+- **One feature at a time**, in `features.json` order. Build a thin end-to-end skeleton with little data first, then widen.
+- **A feature moves to `"passes": true` only after an end-to-end test**, the way a user would run it, not just unit tests. Log in `progreso.md` the command that verifies it and an excerpt of its output.
+- **Do not edit or delete tests or criteria to make them pass.** If a criterion looks wrong, note it in `progreso.md` and continue with the rest.
+- **After each feature:** commit with a descriptive message and add a short entry to `progreso.md` (what was done, how it was verified, what is next).
+- **When starting or resuming:** read `progreso.md`, `git log --oneline -20` and `features.json`. Re-run the verification of what is already done before moving on.
+- **Give brief progress updates** in the chat at the start and periodically: what you are doing and what is next.
+- **Do not stop to ask for confirmation** between features. Design decisions are made. If something is undefined, pick the simplest option consistent with `arquitectura.md`, note it in `progreso.md` and continue.
+- **Split:** Fable builds the core (F01–F08, F10–F13 and F19) and stops there. Opus builds the rest (F09, F14–F18, F20–F25). Each one only marks its own features `true`. The project is done when every entry in `features.json` is `"passes": true`.
 
-## Lo que no se hace
-- No hagas push forzado, `git reset --hard` ni borres el historial.
-- No leas ni subas `.env` ni credenciales.
-- No hagas scraping de redes sociales con login ni evadas bloqueos.
-- No modifiques `docs/contexto/` ni `docs/diseno/decisiones.md`.
+## Technical rules
+- Python 3.12, with a `uv`-created venv in `.venv/`. Dependencies pinned in `pyproject.toml` or `requirements.txt`.
+- Everything is configured through environment variables (`.env.example` in the repo; `.env` is never committed). Variables are listed in section 6 of `arquitectura.md`.
+- Handle errors explicitly: Ollama down, database unavailable, invalid JSON from the LLM, empty data. Always with a clear message and no raw tracebacks in the UI.
+- Modular, simple code: the only required abstractions are the LLM and embeddings providers, and the data sources. No abstractions for single uses.
+- **LLM enrichment on CPU is slow:** Fable enriches a sample of 20 reviews per month (120) plus the news; Opus later enriches 100 per month (600) in the background and provides `scripts/completar_enriquecimiento.py`, resumable and idempotent, to enrich the full base overnight. **Nobody enriches the full base inside a build session.**
+- Raw data is in `data/raw/amazon2023/` (already downloaded, outside git). Do not download it again.
+- Chatbot answers are **always in Spanish** and cite date, source and excerpt.
+- Delete any temporary files you create for debugging.
+
+## Never
+- No force push, no `git reset --hard`, no history deletion.
+- Do not read or commit `.env` or credentials.
+- No social-media scraping behind a login, and no evading blocks.
+- Do not modify `docs/contexto/` or `docs/diseno/decisiones.md`.

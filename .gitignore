@@ -7,3 +7,6 @@ venv/
 .idea/
 .vscode/
 data/
+
+# Logs de ejecución
+logs/

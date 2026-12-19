@@ -1,17 +1,17 @@
-# Progreso de la construcción
+# Build progress
 
-Bitácora de la construcción de la prueba de concepto. Cada funcionalidad terminada añade una entrada: qué se hizo, cómo se verificó (comando y extracto de la salida) y qué sigue.
+Build log of the proof of concept. Each finished feature adds an entry: what was done, how it was verified (command and output excerpt) and what is next.
 
-## Estado inicial (preparación)
-- La especificación, los criterios y `features.json` están listos: las 25 funcionalidades en `"passes": false`.
-- **Entorno:**
-  - Python 3.12 disponible vía `uv`.
-  - Docker Desktop corriendo.
-  - Ollama instalado (`%LOCALAPPDATA%\Programs\Ollama\ollama.exe`, servidor en `localhost:11434`), con `qwen2.5:7b` y `bge-m3` en `D:\ollama\models` (5,5 GB).
-  - Imagen `pgvector/pgvector:pg16` ya descargada.
-  - Velocidad medida en CPU con `qwen2.5:7b`: unos 87 tokens/s al leer el prompt y unos 11 tokens/s al generar. Una reseña tarda unos 8–15 s (manda la generación), así que 3.000 reseñas toman unas 7–12 h: la corrida completa va en segundo plano. Para acortarla: JSON compacto sin explicaciones y prompt de instrucciones fijo, para aprovechar la caché de Ollama.
-- **Datos ya descargados** en `data/raw/amazon2023/`:
-  - `electronics_2022plus.jsonl`: reseñas de Electronics desde 2022-01, descarga parcial;
-  - `meta_Electronics.jsonl`: metadata, parcial, con la última línea posiblemente truncada (ignórala);
-  - `appliances_2022plus.jsonl` y `meta_appliances_window.jsonl`: no se usan como fuente principal.
-- Siguiente paso: F01.
+## Initial state (preparation)
+- Spec, criteria and `features.json` are ready: 25 features, all `"passes": false`.
+- **Environment:**
+  - Python 3.12 available through `uv`.
+  - Docker Desktop running.
+  - Ollama installed (`%LOCALAPPDATA%\Programs\Ollama\ollama.exe`, server at `localhost:11434`), with `qwen2.5:7b` and `bge-m3` in `D:\ollama\models` (5.5 GB).
+  - `pgvector/pgvector:pg16` image already pulled.
+  - Measured CPU speed with `qwen2.5:7b`: ~87 tokens/s prompt processing and ~11 tokens/s generation. One review takes ~8–15 s (generation dominates), so 3,000 reviews take ~7–12 h. To shorten it: compact JSON with no explanations and a fixed instruction prompt, to reuse Ollama's prompt cache.
+- **Data already downloaded** in `data/raw/amazon2023/`:
+  - `electronics_2022plus.jsonl`: Electronics reviews from 2022-01 on, partial download;
+  - `meta_Electronics.jsonl`: metadata, partial, the last line may be truncated (skip it);
+  - `appliances_2022plus.jsonl` and `meta_appliances_window.jsonl`: not used as the main source.
+- Next step: F01.
