@@ -24,7 +24,7 @@ Proyecto: prueba técnica de Analista de IA. Se construye una solución de perce
 - Todo se configura por variables de entorno (`.env.example` en el repo; `.env` nunca se sube). Las variables están en la sección 6 de `arquitectura.md`.
 - Hay que manejar los errores de forma explícita: Ollama caído, base de datos no disponible, JSON inválido del LLM o datos vacíos. Siempre con un mensaje claro y sin trazas crudas en la interfaz.
 - Código modular y simple: la única abstracción obligatoria son los proveedores de LLM y de embeddings, y las fuentes. Nada de abstracciones para usos únicos.
-- **El enriquecimiento con LLM en CPU es lento:** desarrolla con unas 100 reseñas y lanza la corrida completa en segundo plano, de forma reanudable e idempotente.
+- **El enriquecimiento con LLM en CPU es lento:** desarrolla con unas 100 reseñas; luego enriquece en segundo plano solo una muestra de 100 reseñas por mes (600) más las noticias, con un presupuesto de 2–3 h. **No enriquezcas la base completa:** deja listo `scripts/completar_enriquecimiento.py`, reanudable e idempotente, para correrlo de noche después de terminar.
 - Los datos crudos están en `data/raw/amazon2023/` (ya descargados, fuera de git). No los vuelvas a descargar si existen.
 - Las respuestas del chatbot van **siempre en español** y citan fecha, fuente y extracto.
 - Borra los archivos temporales que crees para depurar.

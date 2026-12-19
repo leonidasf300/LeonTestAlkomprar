@@ -37,7 +37,7 @@ Las decisiones de [docs/diseno/decisiones.md](../docs/diseno/decisiones.md) no s
 - **Equipo:** Windows 11, Ryzen 9 de 8 núcleos, 47 GB de RAM, **sin GPU NVIDIA**, así que el LLM corre en CPU y es lento. Docker Desktop y `uv` están instalados, y Python 3.12 está disponible vía `uv`.
 - **Ollama:** está instalado y sus modelos viven en `D:\ollama\models`. Si `qwen2.5:7b` o `bge-m3` no aparecen en `ollama list`, descárgalos con `ollama pull`.
 - **Datos:** ya están descargados. **No los vuelvas a bajar.** La descarga de Electronics es parcial, y eso es una limitación conocida que va en el README.
-- **Enriquecimiento:** con ~3.000 reseñas en CPU tarda horas. **Desarrolla con unas 100** y lanza la corrida completa en segundo plano, reanudable, mientras avanzas con la interfaz, Docker y la documentación.
+- **Enriquecimiento:** en esta CPU cada reseña tarda unos 8–15 s, así que las ~3.000 tardarían de 7 a 12 h. **Desarrolla con unas 100.** Después enriquece en segundo plano **solo una muestra de 100 reseñas por mes (600) más las noticias**, con un presupuesto de 2–3 h, mientras avanzas con la interfaz, Docker y la documentación. Todo lo demás (evaluación, hallazgos, export) se calcula sobre lo enriquecido. **No enriquezcas la base completa:** deja listo `scripts/completar_enriquecimiento.py`, que se lanzará de noche después de que termines. Debe enriquecer los pendientes de forma reanudable, generar los embeddings que falten, regenerar la evaluación de las 6 preguntas, la tabla de sentimiento y el export, y escribir su avance en `logs/`. Documenta en el README cómo lanzarlo.
 - **Producto:** todo va en español, la interfaz y las respuestas. Las reseñas están en inglés, y las noticias en español.
 
 ## Cómo trabajar

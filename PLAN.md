@@ -24,12 +24,13 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · ☁️ opcional
 |---|---|---|
 | ⬜ 2.1 | Lanzar el prompt maestro en la rama `poc-fable` con `/model fable` | — |
 
-Alcance de esta ejecución: **la prueba de concepto completa, de punta a punta**, sin pausas intermedias para pedir confirmación. Termina cuando **todas** las entradas de `features.json` están en `"passes": true`, con evidencia (comando y salida). Esto incluye ingesta, enriquecimiento, base de datos, chatbot, interfaz, evaluación, Docker, README y export de la base. Los pasos de la sección 3 los hacen otras personas después y **no** son motivo para detenerse antes.
+Alcance de esta ejecución: **la prueba de concepto completa, de punta a punta**, sin pausas intermedias para pedir confirmación. Termina cuando **todas** las entradas de `features.json` están en `"passes": true`, con evidencia (comando y salida). Esto incluye ingesta, enriquecimiento de una muestra (600 reseñas; el resto queda para el paso 3.0), base de datos, chatbot, interfaz, evaluación, Docker, README y export de la base. Los pasos de la sección 3 los hacen otras personas después y **no** son motivo para detenerse antes.
 
 ## 3. Después de Fable
 
 | # | Paso | Resultado |
 |---|---|---|
+| ⬜ 3.0 | De noche, con Opus: lanzar `scripts/completar_enriquecimiento.py` para enriquecer las ~2.400 reseñas restantes (7–12 h), y a la mañana revisar el log y la evaluación regenerada | Base completa enriquecida |
 | ⬜ 3.1 | Revisar la prueba de concepto contra `features.json` y los criterios | `docs/resultados/evaluacion.md` |
 | ⬜ 3.2 | Iterar con Opus sobre las fallas y la calidad | Commits incrementales |
 | ⬜ 3.3 | Revisar los hallazgos, tendencias y oportunidades de mejora | `docs/resultados/hallazgos.md` |

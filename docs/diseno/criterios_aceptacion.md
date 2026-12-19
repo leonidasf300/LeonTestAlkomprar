@@ -30,6 +30,8 @@ La "verdad" se calcula con consultas SQL independientes del chatbot, dentro del 
 | Contrato | Test: cada fuente entrega `Registro` válidos (campos obligatorios, tipos, fechas dentro de la ventana) |
 | Sentimiento | Tabla de exactitud y matriz de confusión del LLM y de pysentimiento contra las estrellas, guardada en `docs/resultados/` |
 | Robustez | Con Ollama apagado, la interfaz muestra un mensaje claro (sin traza); con un JSON inválido del LLM, se reintenta y luego se usa un valor por defecto registrado en el log |
+| Enriquecimiento parcial | En la construcción con Fable: ≥ 600 reseñas enriquecidas (100 por mes) y todas las noticias; todas las reseñas cargadas con embeddings |
+| Comando nocturno | `scripts/completar_enriquecimiento.py` enriquece los pendientes, completa los embeddings y regenera la evaluación de las 6 preguntas, la tabla de sentimiento y el export; con `--limite N` procesa solo N |
 | Reanudable | Interrumpir el enriquecimiento y volver a lanzarlo continúa donde iba, sin duplicar |
 | Docker | Desde un clon limpio: `docker compose up` levanta db, ollama y app; el comando de ingesta documentado carga los datos; la app responde una pregunta en `http://localhost:8501` |
 | Nube preparada | Con `LLM_PROVIDER=anthropic` el código usa el proveedor de Anthropic (test con mock; sin llamadas reales) |
