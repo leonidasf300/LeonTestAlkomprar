@@ -29,6 +29,8 @@ class Config:
     embeddings_model: str
     ollama_host: str
     anthropic_api_key: str
+    hf_token: str
+    hf_embeddings_url: str
     database_url: str
     min_resenas_ranking: int
     dir_datos: Path
@@ -83,6 +85,9 @@ def get_config() -> Config:
         embeddings_model=env("EMBEDDINGS_MODEL", "bge-m3"),
         ollama_host=env("OLLAMA_HOST", "http://localhost:11434").rstrip("/"),
         anthropic_api_key=env("ANTHROPIC_API_KEY", ""),
+        hf_token=env("HF_TOKEN", ""),
+        hf_embeddings_url=env("HF_EMBEDDINGS_URL",
+                              "https://router.huggingface.co/hf-inference/models/BAAI/bge-m3/pipeline/feature-extraction"),
         database_url=env("DATABASE_URL", "postgresql://aicomprar:aicomprar@localhost:5433/aicomprar"),
         min_resenas_ranking=int(env("MIN_RESENAS_RANKING", "5")),
         dir_datos=Path(env("DATA_DIR", str(RAIZ / "data"))),

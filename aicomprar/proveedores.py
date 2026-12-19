@@ -114,8 +114,88 @@ def generar_json(llm: LLM, sistema: str, usuario: str, modelo: type[T], *, max_t
     raise SalidaInvalidaError(f"El modelo no devolvió un JSON válido tras {reintentos + 1} intentos ({ultimo}).")
 
 
-PROVEEDORES_LLM: dict[str, Callable[[Config], LLM]] = {"ollama": OllamaLLM}
-PROVEEDORES_EMBEDDINGS: dict[str, Callable[[Config], Embeddings]] = {"ollama": OllamaEmbeddings}
+# --- cloud providers (section 8 of arquitectura.md) ------------------------------------------
+MODELO_ANTHROPIC_POR_DEFECTO = "claude-opus-5-5"
+MARGEN_RAZONAMIENTO = 4096   # adaptive thinking shares max_tokens with the visible answer
+
+
+def _esquema_estricto(esquema):
+    """Structured outputs need every object closed (additionalProperties: false)."""
+    if isinstance(esquema, dict):
+        esquema = {k: _esquema_estricto(v) for k, v in esquema.items()}
+        if esquema.get("type") == "object":
+            esquema.setdefault("additionalProperties", False)
+    elif isinstance(esquema, list):
+        esquema = [_esquema_estricto(v) for v in esquema]
+    return esquema
+
+
+class AnthropicLLM:
+    """Claude through the official SDK. LLM_MODEL is used when it names a Claude model."""
+
+    def __init__(self, cfg: Config, cliente=None):
+        if not cfg.anthropic_api_key and cliente is None:
+            raise ProveedorError("LLM_PROVIDER=anthropic requiere la variable ANTHROPIC_API_KEY.")
+        import anthropic
+        self._anthropic = anthropic
+        self.cliente = cliente or anthropic.Anthropic(api_key=cfg.anthropic_api_key)
+        self.modelo = cfg.llm_model if cfg.llm_model.startswith("claude") else MODELO_ANTHROPIC_POR_DEFECTO
+
+    def generar(self, sistema: str, usuario: str, *, esquema: dict | None = None,
+                max_tokens: int = 512, temperatura: float = 0.0) -> str:
+        # Current Claude models reject sampling parameters, so `temperatura` is not sent.
+        output_config: dict = {"effort": "low"}   # short extraction and grounded writing: low effort is enough
+        if esquema is not None:
+            output_config["format"] = {"type": "json_schema", "schema": _esquema_estricto(esquema)}
+        a = self._anthropic
+        try:
+            resp = self.cliente.beta.messages.create(
+                model=self.modelo, max_tokens=max_tokens + MARGEN_RAZONAMIENTO, system=sistema,
+                messages=[{"role": "user", "content": usuario}], output_config=output_config,
+                betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        except a.AuthenticationError as e:
+            raise ProveedorError("La clave ANTHROPIC_API_KEY no es válida.") from e
+        except a.RateLimitError as e:
+            raise ProveedorError("La API de Anthropic limitó las solicitudes; intente de nuevo en un momento.") from e
+        except a.APIConnectionError as e:
+            raise ProveedorError("No se pudo conectar con la API de Anthropic. Revise la conexión a internet.") from e
+        except a.APIStatusError as e:
+            raise ProveedorError(f"La API de Anthropic respondió con el error {e.status_code}.") from e
+        if resp.stop_reason == "refusal":
+            raise ProveedorError("El modelo se negó a responder esta solicitud.")
+        return "".join(b.text for b in resp.content if b.type == "text").strip()
+
+
+class HuggingFaceEmbeddings:
+    """bge-m3 on a Hugging Face endpoint (same model as local, so stored vectors stay valid)."""
+
+    def __init__(self, cfg: Config):
+        if not cfg.hf_token:
+            raise ProveedorError("EMBEDDINGS_PROVIDER=hf requiere la variable HF_TOKEN.")
+        self.cfg = cfg
+
+    def embeber(self, textos: list[str]) -> list[list[float]]:
+        if not textos:
+            return []
+        try:
+            resp = httpx.post(self.cfg.hf_embeddings_url, json={"inputs": textos},
+                              headers={"Authorization": f"Bearer {self.cfg.hf_token}"},
+                              timeout=httpx.Timeout(120, connect=10))
+        except httpx.HTTPError as e:
+            raise ProveedorError(f"No se pudo conectar con Hugging Face: {type(e).__name__}.") from e
+        if resp.status_code in (401, 403):
+            raise ProveedorError("HF_TOKEN no es válido o no tiene acceso al modelo de embeddings.")
+        if resp.status_code >= 400:
+            raise ProveedorError(f"Hugging Face respondió con el error {resp.status_code}: {resp.text[:200]}")
+        vectores = resp.json()
+        if not isinstance(vectores, list) or len(vectores) != len(textos):
+            raise ProveedorError("Hugging Face no devolvió un embedding por cada texto.")
+        return vectores
+
+
+PROVEEDORES_LLM: dict[str, Callable[[Config], LLM]] = {"ollama": OllamaLLM, "anthropic": AnthropicLLM}
+PROVEEDORES_EMBEDDINGS: dict[str, Callable[[Config], Embeddings]] = {"ollama": OllamaEmbeddings,
+                                                                      "hf": HuggingFaceEmbeddings}
 
 
 def crear_llm(cfg: Config | None = None) -> LLM:
