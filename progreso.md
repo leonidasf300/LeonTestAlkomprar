@@ -9,7 +9,7 @@ Bitácora de la construcción de la prueba de concepto. Cada funcionalidad termi
   - Docker Desktop corriendo.
   - Ollama instalado (`%LOCALAPPDATA%\Programs\Ollama\ollama.exe`, servidor en `localhost:11434`), con `qwen2.5:7b` y `bge-m3` en `D:\ollama\models` (5,5 GB).
   - Imagen `pgvector/pgvector:pg16` ya descargada.
-  - Velocidad medida en CPU con `qwen2.5:7b`: unos 87 tokens/s al leer el prompt y unos 11 tokens/s al generar. Una reseña tarda unos 5–10 s, así que 3.000 reseñas toman varias horas: la corrida completa va en segundo plano.
+  - Velocidad medida en CPU con `qwen2.5:7b`: unos 87 tokens/s al leer el prompt y unos 11 tokens/s al generar. Una reseña tarda unos 8–15 s (manda la generación), así que 3.000 reseñas toman unas 7–12 h: la corrida completa va en segundo plano. Para acortarla: JSON compacto sin explicaciones y prompt de instrucciones fijo, para aprovechar la caché de Ollama.
 - **Datos ya descargados** en `data/raw/amazon2023/`:
   - `electronics_2022plus.jsonl`: reseñas de Electronics desde 2022-01, descarga parcial;
   - `meta_Electronics.jsonl`: metadata, parcial, con la última línea posiblemente truncada (ignórala);
