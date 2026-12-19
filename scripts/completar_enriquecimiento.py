@@ -5,7 +5,8 @@ Steps, each one resumable and idempotent (safe to interrupt and relaunch):
   2. embeddings that are missing;
   3. sentiment comparison (pysentimiento and stars) -> docs/resultados/comparacion_sentimiento.md;
   4. evaluation of the 6 questions -> docs/resultados/evaluacion_6_preguntas.md;
-  5. export -> entregables/base_procesada.csv.
+  5. export -> entregables/base_procesada.csv;
+  6. figures behind the findings -> docs/resultados/cifras_hallazgos.md.
 
 Usage:
     uv run python scripts/completar_enriquecimiento.py              # full base (about 7 h on CPU)
@@ -93,6 +94,8 @@ def main() -> int:
         with db.conectar() as conn:
             filas = paso("Export", exportar, conn)
         log.info("Export: %d registros en %s", filas, DESTINO.relative_to(RAIZ))
+        from cifras_hallazgos import main as cifras  # sibling script in scripts/
+        paso("Cifras de los hallazgos", cifras, [])
     except ErrorApp as e:
         log.error("%s", e)
         log.error("Puede relanzar el script: continúa donde quedó.")

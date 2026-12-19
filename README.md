@@ -1,36 +1,167 @@
 ﻿# AI Comprar SAS — Percepción de clientes y chatbot
 
-Prueba técnica para el cargo de Analista de IA. El proyecto analiza la percepción de los clientes de un retailer de tecnología a partir de reseñas públicas y ofrece un chatbot local que responde preguntas en español, con citas a los datos.
+Prueba técnica para el cargo de Analista de IA. La solución recolecta opiniones reales de clientes de un retailer de tecnología y noticias del sector, las analiza con un LLM local y ofrece al área de Mercadeo un **chatbot que responde en español con cifras y citas verificables** (fecha, fuente y extracto), además de un panel de tendencias por mes y temporada.
 
-> Estado: diseño cerrado; la construcción empieza el 19 de diciembre. Las instrucciones de instalación y ejecución se añadirán con la prueba de concepto.
+*AI Comprar SAS* es una empresa ficticia: los datos son reseñas reales de productos de electrónica en Amazon (julio–diciembre de 2022) y noticias reales de Colombia sobre campañas y promociones. Ver [Limitaciones](#limitaciones).
 
-## Documentación
+## Qué hace
 
-| Documento | Contenido |
+| Paso | Cómo | Dónde |
+|---|---|---|
+| **Recolectar** | Reseñas de Amazon Reviews 2023 (Electronics), con muestra estratificada de 500 por mes; noticias del sector con un recolector propio por RSS de Google News (caché, pausas, deduplicación) | `aicomprar/fuentes/` |
+| **Enriquecer** | Un LLM local (`qwen2.5:7b` en Ollama) extrae sentimiento, temas, promoción mencionada y resumen, con JSON validado, reintentos y registro de fallos. El sentimiento se compara con pysentimiento y con las estrellas | `aicomprar/enriquecimiento.py`, `aicomprar/sentimiento.py` |
+| **Guardar** | PostgreSQL + pgvector: base relacional para las estadísticas y base vectorial (`bge-m3`) para la búsqueda semántica | `sql/schema.sql`, `aicomprar/db.py` |
+| **Responder** | Flujo fijo (no un agente libre): 1) el LLM extrae filtros e intención de la pregunta; 2) el código ejecuta consultas SQL fijas por intención y una búsqueda vectorial con esos filtros; 3) el LLM redacta solo con esos datos y el código garantiza las cifras clave y las citas | `aicomprar/chatbot/` |
+| **Mostrar** | Streamlit: chat con citas desplegables y panel de tendencias | `aicomprar/ui.py` |
+| **Evaluar** | Un script hace al chatbot las 6 preguntas del enunciado, calcula la respuesta correcta con SQL independiente y reporta PASA/FALLA | `aicomprar/eval.py` |
+
+Gracias al paso 2, el chatbot responde preguntas de agregación ("¿cuáles fueron las **principales** quejas del mes 5?", "¿qué promociones generaron **mayor** interacción?"), que un RAG simple no puede responder bien.
+
+## Arquitectura
+
+```
+ Amazon Reviews 2023 ─┐                         ┌─> SQL: estadísticas por intención ─┐
+ (archivos locales)   ├─> ingesta ─> Postgres ──┤                                    ├─> LLM redacta ─> respuesta
+ Google News RSS ─────┘   (Registro común)  + pgvector   └─> búsqueda vectorial filtrada ─────┘   con citas
+                               │
+                     enriquecimiento con LLM (sentimiento, temas, promoción)
+```
+
+- **Contrato común:** toda fuente entrega objetos `Registro` (`aicomprar/registro.py`) con fecha, fuente, canal, texto y metadatos; agregar una fuente nueva (por ejemplo, scraping de la web de la empresa) no cambia el resto del sistema.
+- **Proveedores intercambiables:** `LLM_PROVIDER=ollama|anthropic`, `EMBEDDINGS_PROVIDER=ollama|hf` y `DATABASE_URL` como única configuración de la base. Pasar a la nube (Supabase + API de Claude) es cuestión de variables. Detalle en [docs/diseno/arquitectura.md](docs/diseno/arquitectura.md).
+
+## Requisitos
+
+- Python 3.12 y [uv](https://docs.astral.sh/uv/).
+- Docker (Docker Desktop en Windows).
+- [Ollama](https://ollama.com) con los modelos `qwen2.5:7b` (4,7 GB) y `bge-m3` (1,2 GB), si se ejecuta fuera de Docker.
+- Unos 16 GB de RAM. No hace falta GPU: todo corre en CPU, aunque el LLM es lento (unos 9 s por reseña al enriquecer y de 30 a 60 s por respuesta del chatbot).
+
+### Datos de entrada
+
+Los datos crudos no están en el repositorio. Se descargan de Hugging Face ([McAuley-Lab/Amazon-Reviews-2023](https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023)) a `data/raw/amazon2023/`:
+
+```bash
+BASE=https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023/resolve/main/raw
+mkdir -p data/raw/amazon2023
+curl -sL $BASE/review_categories/Electronics.jsonl | python scripts/exploracion/filtra_amazon.py data/raw/amazon2023/electronics_2022plus.jsonl
+curl -sL $BASE/meta_categories/meta_Electronics.jsonl -o data/raw/amazon2023/meta_Electronics.jsonl
+```
+
+Los dos archivos son muy grandes: `filtra_amazon.py` guarda solo las reseñas desde 2022, y en ambos casos basta con una descarga parcial (se puede cortar con Ctrl+C; ver [Limitaciones](#limitaciones)). La primera ingesta guarda en caché la metadata de los productos de la ventana (`data/processed/`). Las noticias se recolectan solas al ingerir (`config/consultas_noticias.yaml`) y quedan en caché en `data/raw/noticias/`.
+
+## Configuración
+
+Copie `.env.example` a `.env` y ajuste lo necesario; todos los valores tienen un valor por defecto para la ejecución local.
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `EMPRESA_NOMBRE` | `AI Comprar SAS` | Nombre que usan la interfaz y las respuestas |
+| `DATA_SOURCES` | `amazon2023,web_noticias` | Fuentes activas |
+| `DATABASE_URL` | `postgresql://aicomprar:aicomprar@localhost:5433/aicomprar` | Postgres local o Supabase |
+| `LLM_PROVIDER` / `LLM_MODEL` | `ollama` / `qwen2.5:7b` | `anthropic` usa la API de Claude (`ANTHROPIC_API_KEY`) |
+| `EMBEDDINGS_PROVIDER` / `EMBEDDINGS_MODEL` | `ollama` / `bge-m3` | `hf` usa `bge-m3` en Hugging Face (`HF_TOKEN`) |
+| `OLLAMA_HOST` | `http://localhost:11434` | Servidor de Ollama |
+| `MUESTRA_POR_MES` | `500` | Reseñas por mes que se cargan |
+| `MIN_RESENAS_RANKING` | `20` | Mínimo de reseñas analizadas para que una categoría entre al ranking de mejor valoradas |
+
+## Ejecución local
+
+```bash
+docker compose up -d db                       # Postgres + pgvector en el puerto 5433
+uv sync                                       # dependencias (incluye pysentimiento para la comparación)
+ollama pull qwen2.5:7b && ollama pull bge-m3
+
+uv run python -m aicomprar ingestar           # 3.000 reseñas (500 por mes) y las noticias; idempotente
+uv run python -m aicomprar enriquecer --por-mes 100   # 600 reseñas + noticias con el LLM (~1,5 h en CPU)
+uv run python -m aicomprar indexar            # embeddings faltantes
+uv run python -m aicomprar estado             # conteos por fuente y mes
+
+uv run streamlit run aicomprar/ui.py          # interfaz en http://localhost:8501
+```
+
+Otros comandos útiles:
+
+```bash
+uv run python -m aicomprar preguntar "¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?"
+uv run python -m aicomprar buscar "la batería dura muy poco" --temporada 2 --sentimiento negativo
+uv run python -m aicomprar comparar-sentimiento   # LLM vs pysentimiento contra las estrellas
+uv run python -m aicomprar exportar               # entregables/base_procesada.csv
+uv run python scripts/completar_enriquecimiento.py  # corrida nocturna: enriquece toda la base y regenera los resultados
+```
+
+Todos los pasos son reanudables: si se interrumpen, al relanzarlos continúan donde quedaron sin duplicar.
+
+## Ejecución con Docker
+
+```bash
+docker compose up -d --build
+docker compose exec app python -m aicomprar preparar --muestra-por-mes 5 --enriquecer-por-mes 5   # demo rápida
+# o la base completa de la demo: --muestra-por-mes 500 --enriquecer-por-mes 100 (unas 2 h en CPU)
+```
+
+La app queda en http://localhost:8501. El servicio `ollama-init` descarga los modelos la primera vez (unos 6 GB) en el volumen `ollama_models`. Para reutilizar una carpeta de modelos que ya existe, defina `OLLAMA_MODELS_DIR` (por ejemplo `OLLAMA_MODELS_DIR=D:/ollama/models`); los modelos que ya están no se vuelven a descargar, así que la carpeta solo se lee. La imagen de la app no incluye PyTorch: la comparación de sentimiento es un análisis que se ejecuta en el host.
+
+## Evaluación
+
+```bash
+uv run python -m aicomprar.eval   # código de salida 0 = las 6 preguntas pasan
+uv run pytest -q                  # pruebas (agregue -m "not ollama" para omitir la que usa el LLM real)
+```
+
+El script hace al chatbot las 6 preguntas del enunciado, calcula la verdad con consultas SQL propias y verifica, para cada respuesta: que esté en español, que tenga al menos 2 citas que existan en la base, que las fechas de las citas correspondan al periodo, y que incluya la cifra, el tema o la categoría correctos. Criterios en [docs/diseno/criterios_aceptacion.md](docs/diseno/criterios_aceptacion.md); resultado en [docs/resultados/evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md).
+
+## Entregables
+
+| Entregable | Dónde |
 |---|---|
-| [PLAN.md](PLAN.md) | Plan de trabajo y estado |
-| [docs/contexto/prueba_tecnica/enunciado.md](docs/contexto/prueba_tecnica/enunciado.md) | Enunciado de la prueba (transcrito del Excel) |
-| [docs/contexto/build_day/](docs/contexto/build_day/build_day_prompts.md) | Prompts de ejemplo del Build Day que inspiran el prompt maestro |
-| [docs/investigacion/prompts_y_fable.md](docs/investigacion/prompts_y_fable.md) | Guías de Anthropic para prompts de alto nivel y Claude Fable 5.2 |
-| [docs/investigacion/datasets.md](docs/investigacion/datasets.md) | Datasets evaluados y análisis de Amazon Reviews 2023 |
-| [docs/diseno/decisiones.md](docs/diseno/decisiones.md) | Decisiones tomadas y su discusión |
-| [docs/diseno/arquitectura.md](docs/diseno/arquitectura.md) | Arquitectura: local para la entrega, preparada para la nube |
+| Código | `aicomprar/`, `scripts/`, `sql/`, `tests/` |
+| Base procesada (fecha, fuente, contenido y etiquetas) | [entregables/base_procesada.csv](entregables/base_procesada.csv) |
+| Chatbot local | `uv run streamlit run aicomprar/ui.py` o `docker compose up` |
+| Dockerfile y compose | [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml) |
+| Resumen de hallazgos | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) |
+| Evaluación de las 6 preguntas | [docs/resultados/evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
+| Comparación de métodos de sentimiento | [docs/resultados/comparacion_sentimiento.md](docs/resultados/comparacion_sentimiento.md) |
+
+## Limitaciones
+
+- **Empresa ficticia y datos de otro mercado.** *AI Comprar SAS* no existe; las reseñas son de clientes de Amazon en Estados Unidos sobre productos de electrónica, usadas como sustituto de las opiniones de clientes de un retailer colombiano. Las conclusiones ilustran el método, no describen a una empresa real.
+- **Reseñas en inglés.** El dataset está en inglés; el LLM las analiza en inglés y responde en español. Los extractos citados aparecen en el idioma original.
+- **Año 2022.** El dataset llega hasta 2023 y su cobertura cae después de abril de 2023, así que la ventana es julio–diciembre de 2022: el mes 1 es julio (Prime Day) y la temporada 2 incluye Black Friday y Navidad.
+- **Descarga parcial.** Se procesó una parte del archivo de reseñas de Electronics (unos 2,7 millones de 43,9 millones) y de la metadata; la muestra de 500 reseñas por mes sale de esa parte. Es suficiente para el análisis, pero no es el universo completo.
+- **Muestra analizada con IA.** En CPU el LLM tarda unos 9 s por reseña, así que la entrega analiza 100 reseñas por mes (600) más todas las noticias; el volumen y la interacción sí usan las 3.000 reseñas cargadas. El script `completar_enriquecimiento.py` analiza el resto (unas 7 h).
+- **Sin redes sociales.** No se recolectan datos de redes sociales: el acceso a perfiles requiere APIs con permisos o scraping con inicio de sesión, que no corresponde a una prueba técnica. El contrato `Registro` ya admite el canal `red_social` para incorporarlas.
+- **Noticias como contexto.** Las noticias del sector (Google News RSS, solo título, medio, fecha y enlace) muestran qué campañas hubo; no son opiniones de clientes ni tienen métricas de interacción. Algunos resultados del RSS no son pertinentes; no reciben etiqueta de promoción y no afectan los rankings.
+- **Interacción.** La única métrica de interacción del dataset son los votos de utilidad (`helpful_vote`) de las reseñas; muy pocas reseñas mencionan promociones, así que la pregunta sobre promociones se apoya sobre todo en las noticias y la respuesta lo advierte.
+- **Precisión del LLM local.** Un modelo de 7B puede interpretar de más o mezclar temas en la redacción. Por eso las cifras clave salen de SQL y el código las garantiza en la respuesta; la evaluación comprueba cifras, temas y citas, pero no detecta afirmaciones adicionales erróneas en la prosa.
+- **Licencia y cita del dataset.** Amazon Reviews 2023 se publica para investigación. Cita: Hou, Y., Li, J., He, Z., Yan, A., Chen, X., & McAuley, J. (2024). *Bridging Language and Items for Retrieval and Recommendation*. arXiv:2403.03952.
 
 ## Estructura
 
 ```
-PLAN.md · README.md
+aicomprar/            paquete principal
+  fuentes/            amazon2023 y web_noticias (contrato Registro)
+  chatbot/            filtros → estadísticas SQL → búsqueda → respuesta citada
+  ui.py               interfaz Streamlit
+  eval.py             evaluación de las 6 preguntas
+config/               consultas del recolector de noticias
+sql/schema.sql        esquema (Postgres + pgvector)
+scripts/              corrida nocturna, costo de construcción y scripts de exploración
+tests/                pruebas (pytest)
 docs/
-  contexto/        enunciado de la prueba y prompts del Build Day
-  investigacion/   prompts y Fable 5.2, datasets
-  diseno/          decisiones y arquitectura
-scripts/
-  exploracion/     scripts usados para evaluar Amazon Reviews 2023
-data/              datos crudos y procesados (no se suben a git)
+  contexto/           enunciado de la prueba
+  diseno/             arquitectura, decisiones y criterios de aceptación
+  investigacion/      datasets evaluados
+  resultados/         evaluación, comparación de sentimiento, hallazgos y costo
+entregables/          base procesada
+data/                 datos crudos y procesados (no se suben a git)
 ```
 
-## Datos
+## Cómo se construyó
 
-Amazon Reviews 2023 (McAuley Lab), categoría Electronics, julio–diciembre de 2022.
+El diseño se discutió y se cerró en [docs/diseno/](docs/diseno/). La construcción se hizo con Claude Code en dos fases, con una lista de funcionalidades verificables ([features.json](features.json)) y una bitácora con la evidencia de cada una ([progreso.md](progreso.md)):
 
-> Hou, Y., Li, J., He, Z., Yan, A., Chen, X., & McAuley, J. (2024). *Bridging Language and Items for Retrieval and Recommendation*. arXiv:2403.03952.
+1. **Claude Fable 5.2** construyó el núcleo (datos, enriquecimiento, búsqueda, chatbot y evaluación) a partir de un [prompt maestro](prompts/prompt_maestro.md).
+2. **Claude Opus 5.5** construyó el resto (interfaz, tendencias, proveedores de nube, Docker, export, documentación) y verificó el conjunto.
+
+El costo de construcción está en [docs/resultados/costo_construccion.md](docs/resultados/costo_construccion.md). Plan de trabajo en [PLAN.md](PLAN.md).
