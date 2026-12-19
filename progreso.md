@@ -48,3 +48,7 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 - Network errors are logged and skipped. Google answered one request with **429**; the collector now stops requesting for the rest of the run when that happens and the next run fetches only what is missing.
 - **Verified:** first run `uv run python -m aicomprar recolectar` → `Noticias recolectadas: 172 ... peticiones de red: 48 · respuestas desde caché: 0 · errores: 0` (1m55s). After replacing one noisy query, second run → `Noticias recolectadas: 170 dentro de la ventana ... peticiones de red: 0 · respuestas desde caché: 48 · errores: 0 · duplicadas descartadas: 17` (1.3 s), 21–30 per month.
 - **Known limitation:** some results are off-topic (the RSS search is fuzzy); enrichment labels them with no promotion, so they do not affect the promotion statistics.
+
+## F06 — Idempotent load (done)
+- `db.guardar_registros` upserts by `id` (`ON CONFLICT (id) DO UPDATE`).
+- **Verified:** `uv run python -m aicomprar ingestar` twice → both runs end with `Total en la base: amazon2023 3000 · web_noticias 170`.
