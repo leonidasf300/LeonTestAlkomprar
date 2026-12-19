@@ -25,3 +25,8 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 - `docker-compose.yml` with the `db` service (`pgvector/pgvector:pg16`) and `sql/schema.sql` mounted in `docker-entrypoint-initdb.d`; the schema is idempotent and `python -m aicomprar init-db` applies it anywhere (Supabase included).
 - **Decision:** the db publishes host port **5433** (`DB_PORT`) because 5432 is often taken by a local Postgres. `enriquecimiento` has two columns beyond the spec: `error` (flags failed rows, excluded from statistics) and `creado_en`.
 - **Verified:** `docker compose up -d db` then `docker compose exec -T db psql -U aicomprar -d aicomprar -c "\dt" -c "\dx vector" -c "\d embeddings"` → tables `embeddings`, `enriquecimiento`, `registros`; extension `vector 1.0.0`; `vector vector(1024)` with index `embeddings_vector_hnsw hnsw (vector vector_cosine_ops)`.
+
+## F03 — Registro contract (done)
+- `aicomprar/registro.py`: pydantic `Registro` (extra fields forbidden); `mes` and `temporada` are derived from `fecha` and the configured window, and a date outside the window is rejected.
+- `tests/test_contrato_fuentes.py`: the same contract check runs for every registered source over small fixtures (no network, no data needed) and over the real local data of the active sources.
+- **Verified:** `uv run pytest -q` → `15 passed`.

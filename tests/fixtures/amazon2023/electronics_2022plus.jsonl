@@ -1,0 +1,8 @@
+{"rating": 5.0, "title": "Great headphones", "text": "The sound and bass are awesome for the price.", "images": [], "asin": "A1", "parent_asin": "P1", "user_id": "USER_ONE", "timestamp": 1657800000000, "helpful_vote": 3, "verified_purchase": true}
+{"rating": 5.0, "title": "Great headphones", "text": "The sound and bass are awesome for the price.", "images": [], "asin": "A1", "parent_asin": "P1", "user_id": "USER_ONE", "timestamp": 1657800000000, "helpful_vote": 3, "verified_purchase": true}
+{"rating": 1.0, "title": "Stopped working", "text": "The laptop charger died after two weeks and the return was a pain.", "images": [], "asin": "A2", "parent_asin": "P2", "user_id": "USER_TWO", "timestamp": 1668300000000, "helpful_vote": 0, "verified_purchase": false}
+{"rating": 4.0, "title": "Nice TV", "text": "Picture quality is very good, bought it on Black Friday.", "images": [], "asin": "A3", "parent_asin": "P3", "user_id": "USER_THREE", "timestamp": 1669500000000, "helpful_vote": 12, "verified_purchase": true}
+{"rating": 3.0, "title": "Out of window", "text": "This review is from 2023 and must be dropped.", "images": [], "asin": "A1", "parent_asin": "P1", "user_id": "USER_FOUR", "timestamp": 1676601581238, "helpful_vote": 0, "verified_purchase": true}
+{"rating": 2.0, "title": "No metadata", "text": "This product has no metadata and must be dropped.", "images": [], "asin": "A9", "parent_asin": "P9", "user_id": "USER_FIVE", "timestamp": 1660000000000, "helpful_vote": 0, "verified_purchase": true}
+{"rating": 5.0, "title": "ok", "text": "good", "images": [], "asin": "A1", "parent_asin": "P1", "user_id": "USER_SIX", "timestamp": 1660000000000, "helpful_vote": 0, "verified_purchase": true}
+this line is not valid json
