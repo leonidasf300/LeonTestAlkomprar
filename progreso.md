@@ -101,3 +101,14 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 - `aicomprar/chatbot/estadisticas.py`: sentiment distribution, top topics by sentiment (complaints), top categories and products by volume and interaction, top promotions or events (reviews vs news), best-rated categories with a minimum of reviews (`MIN_RESENAS_RANKING`). One builder per intent returns the figures, the Spanish block for the LLM, the key facts the answer must contain and a deterministic summary sentence.
 - **Decisions:** sentiment, topics and promotions use only LLM-enriched rows without error; volume and interaction use every loaded review; news never count as customer opinions (they only appear in promotion statistics, split from reviews). Named events lead the promotion ranking and generic "oferta o descuento" mentions are reported apart.
 - **Verified:** `uv run pytest -q tests/test_estadisticas.py` → `6 passed` against a known dataset (failed and non-enriched rows excluded, ties and minimums checked).
+
+## F13 — Cited answer in Spanish (done)
+- `aicomprar/chatbot/respuesta.py` and `flujo.py`. `responder(pregunta)` returns a `Respuesta` (text, `citas`, filters, period, raw statistics, `suficiente`). The LLM gets the statistics block, numbered sources (customer review vs industry news, date, product, excerpt) and the key-figures sentence to open with. The code then normalizes grouped citations (`[1, 3]`, `[1-3]`), removes citation numbers that do not exist, appends the SQL key figures if the LLM left any out, guarantees at least 2 citations, and one news item for promotion questions.
+- Examples per intent: complaints → negative reviews; best rated → positive reviews of the top 2 categories; product ranking → one review of each top product; promotions → reviews and news that mention a promotion; general opinion → 3 positive, 2 negative, 1 neutral.
+- "No hay datos suficientes": period outside the window, no enriched reviews for the filter, or nothing to cite. The LLM is not called in those cases.
+- **Verified:**
+  ```
+  $ uv run python -m aicomprar preguntar "¿Qué opinó la gente sobre la empresa en marzo de 2023?"
+  No hay datos suficientes para responder: la pregunta se refiere a un periodo fuera de la ventana de análisis. La base cubre julio de 2022 a diciembre de 2022 (meses 1 a 6) y solo incluye los registros ya cargados y analizados.
+  ```
+  Citations show date and source (see F07 and the evaluation report: `[1] 2022-11-30 · amazon2023 (reseña de cliente) · "..." · id ...`, `[2] 2022-11-29 · web_noticias (noticia del sector, samsung.com) · "..."`). `uv run pytest -q tests/test_chatbot.py` → `10 passed`.

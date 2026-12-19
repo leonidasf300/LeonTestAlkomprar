@@ -27,6 +27,8 @@ K_EJEMPLOS = 6
 
 
 def describir_periodo(filtros: Filtros, cfg: Config) -> str:
+    if filtros.fuera_de_ventana:
+        return "fuera de la ventana de análisis"
     meses = filtros.meses_efectivos(cfg)
     if not meses:
         return f"{cfg.nombre_mes(1)} a {cfg.nombre_mes(cfg.ventana_meses)} (toda la ventana)"
@@ -45,9 +47,8 @@ def _planes_de_busqueda(filtros: Filtros, base: FiltrosBusqueda, est: Estadistic
     if filtros.intencion == "mejor_valorados":
         mejores = [c["categoria"] for c in est.datos["categorias"][:2]]
         return [(replace(resena, sentimiento="positivo", categoria=c), K_EJEMPLOS // len(mejores)) for c in mejores]
-    if filtros.intencion == "ranking_productos":
-        principales = [c["categoria"] for c in est.datos["categorias"][:3]]
-        return [(replace(resena, categoria=c), K_EJEMPLOS // len(principales)) for c in principales]
+    if filtros.intencion == "ranking_productos":  # one review of each product with the most interaction
+        return [(replace(resena, producto_id=p["producto_id"]), 1) for p in est.datos["productos"]]
     if filtros.intencion == "promociones":  # customer mentions plus industry news about campaigns
         promo = replace(base, temas=None, con_promo=True)
         return [(replace(promo, canal=CANAL_RESENA), 3), (replace(promo, canal=CANAL_NOTICIA), 4)]

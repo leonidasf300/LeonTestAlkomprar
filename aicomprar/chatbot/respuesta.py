@@ -17,6 +17,8 @@ from .estadisticas import Estadisticas
 from .filtros import Filtros, normalizar
 
 MAX_EXTRACTO = 280
+# Citation groups the LLM writes instead of [1][2]: "[1, 3]", "[1-3]", "[Fuente 2]", "[1 y 4]".
+GRUPO_CITAS = re.compile(r"\[\s*(?:fuentes?\s*)?(\d+(?:\s*(?:,|;|-|–|y|a)\s*\d+)*)\s*\]", re.IGNORECASE)
 MIN_CITAS = 2
 SIN_DATOS = "No hay datos suficientes"
 
@@ -31,6 +33,7 @@ class Cita:
     extracto: str
     url: str | None = None
     medio: str | None = None  # outlet, for news
+    producto: str | None = None
     categoria: str | None = None
     rating: int | None = None
     sentimiento: str | None = None
@@ -64,11 +67,11 @@ Respondes preguntas del equipo de Mercadeo.
 Reglas:
 1. Responde siempre en español, en un máximo de 150 palabras, directo al punto.
 2. Usa únicamente las ESTADÍSTICAS y las FUENTES que recibes. No inventes cifras, productos ni promociones.
-3. Empieza con las cifras clave de las ESTADÍSTICAS, copiadas tal como aparecen: porcentajes, conteos y los \
-nombres exactos de categorías, temas o promociones.
+3. Empieza la respuesta con la frase de CIFRAS CLAVE que recibes, sin cambiar sus cifras ni sus nombres de \
+categorías, temas o promociones. Después puedes añadir otros datos de las ESTADÍSTICAS.
 4. Ilustra con las FUENTES y cítalas con su número entre corchetes, por ejemplo [1] o [3]. Cita al menos dos \
 fuentes y nunca un número que no esté en la lista.
-5. Las reseñas son opiniones de clientes y están en inglés: parafraséalas en español. Las noticias son contexto \
+5. Las reseñas son opiniones de clientes y están en inglés: resume su idea en español, sin copiar frases en inglés. Las noticias son contexto \
 del sector, no opiniones de clientes: preséntalas como "según noticias del sector".
 6. Si las ESTADÍSTICAS incluyen una limitación, menciónala."""
 
@@ -85,6 +88,7 @@ def a_cita(numero: int, reg: dict) -> Cita:
                 tipo="noticia del sector" if es_noticia else "reseña de cliente", extracto=extracto(reg),
                 url=reg.get("url"), medio=reg.get("marca") if es_noticia else None,
                 categoria=None if es_noticia else reg.get("categoria"), rating=reg.get("rating"),
+                producto=None if es_noticia else reg.get("producto_titulo"),
                 sentimiento=reg.get("sentimiento"))
 
 
@@ -92,14 +96,32 @@ def _linea_fuente(c: Cita) -> str:
     if c.tipo == "noticia del sector":
         detalle = c.medio or "medio desconocido"
     else:
-        detalle = " · ".join(x for x in (c.categoria, f"{c.rating} estrellas" if c.rating else None,
+        detalle = " · ".join(x for x in (c.categoria, f"producto: {c.producto[:60]}" if c.producto else None,
+                                         f"{c.rating} estrellas" if c.rating else None,
                                          f"sentimiento {c.sentimiento}" if c.sentimiento else None) if x)
     return f"[{c.numero}] {c.tipo} · {c.fecha.isoformat()} · {detalle} · \"{c.extracto}\""
 
 
 def construir_prompt(pregunta: str, periodo: str, est: Estadisticas, fuentes: list[Cita]) -> str:
     return (f"PREGUNTA: {pregunta}\nPERIODO: {periodo}\n\nESTADÍSTICAS (calculadas con SQL sobre la base):\n"
-            f"{est.texto}\n\nFUENTES:\n" + "\n".join(_linea_fuente(c) for c in fuentes) + "\n\nRESPUESTA:")
+            f"{est.texto}\n\nFUENTES:\n" + "\n".join(_linea_fuente(c) for c in fuentes)
+            + f"\n\nCIFRAS CLAVE (empieza la respuesta con esta frase): {_mayuscula(est.resumen)}\n\nRESPUESTA:")
+
+
+def _mayuscula(frase: str) -> str:
+    return frase[:1].upper() + frase[1:]
+
+
+def normalizar_citas(texto: str) -> str:
+    """Rewrite grouped citations as single ones: "[1, 3]" → "[1][3]", "[1-3]" → "[1][2][3]"."""
+    def expandir(m: re.Match) -> str:
+        numeros: list[int] = []
+        for parte in re.split(r"\s*(?:,|;|y)\s*", m.group(1)):
+            extremos = [int(x) for x in re.findall(r"\d+", parte)]
+            es_rango = len(extremos) == 2 and 0 < extremos[1] - extremos[0] < 20
+            numeros += range(extremos[0], extremos[1] + 1) if es_rango else extremos
+        return "".join(f"[{n}]" for n in dict.fromkeys(numeros))
+    return GRUPO_CITAS.sub(expandir, texto)
 
 
 def faltan_hechos(texto: str, hechos: list[str]) -> list[str]:
@@ -118,9 +140,10 @@ def componer(texto_llm: str, est: Estadisticas, fuentes: list[Cita]) -> tuple[st
     """Validate the LLM draft: drop citations that do not exist, guarantee the key figures and at least
     MIN_CITAS citations (and one news item when the question is about promotions)."""
     validos = {c.numero for c in fuentes}
-    texto = re.sub(r"\[(\d+)\]", lambda m: m.group(0) if int(m.group(1)) in validos else "", texto_llm).strip()
+    texto = re.sub(r"\[(\d+)\]", lambda m: m.group(0) if int(m.group(1)) in validos else "",
+                   normalizar_citas(texto_llm)).strip()
     if faltan_hechos(texto, est.hechos):
-        texto += f"\n\n**Cifras clave (SQL):** {est.resumen[0].upper()}{est.resumen[1:]}"
+        texto += f"\n\n**Cifras clave (SQL):** {_mayuscula(est.resumen)}"
     citados = {int(n) for n in re.findall(r"\[(\d+)\]", texto)}
     citas = [c for c in fuentes if c.numero in citados]
     if est.intencion == "promociones" and not any(c.tipo == "noticia del sector" for c in citas):
