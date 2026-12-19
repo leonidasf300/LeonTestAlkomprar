@@ -1,0 +1,14 @@
+# Queries for the Google News RSS collector (aicomprar/fuentes/web_noticias.py).
+# Each query runs once per month of the analysis window (after:/before: operators), so the six
+# months are covered. Edit freely: results are cached per query and month in data/raw/noticias/.
+consultas:
+  - "descuentos tecnología Colombia"
+  - "Black Friday Colombia"
+  - "Cyber Monday Colombia"
+  - "Prime Day ofertas"
+  - "Amor y Amistad descuentos"
+  - "Navidad ofertas tecnología"
+  - "Alkomprar OR Alkosto OR Ktronix"
+  - "Falabella OR \"Almacenes Éxito\" descuentos tecnología"
+# News kept per query and month after deduplication (the RSS returns up to ~100).
+max_por_consulta: 5

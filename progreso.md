@@ -42,3 +42,9 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
     por mes: 1 500 · 2 500 · 3 500 · 4 500 · 5 500 · 6 500
     por categoría: Accesorios 1753 · Audio 427 · Otros 389 · Cámaras y seguridad 161 · Computadores y tablets 90 · TV y video 90 · Celulares y wearables 90
   ```
+
+## F05 — web_noticias collector (done)
+- Google News RSS, 8 queries in `config/consultas_noticias.yaml` × 6 window months, 5 news kept per query and month. Stores RSS fields only (the outlet goes in `marca`), identifiable User-Agent, 2 s pause, cache per query and month in `data/raw/noticias/`, deduplication by link and title, items dated outside the window dropped.
+- Network errors are logged and skipped. Google answered one request with **429**; the collector now stops requesting for the rest of the run when that happens and the next run fetches only what is missing.
+- **Verified:** first run `uv run python -m aicomprar recolectar` → `Noticias recolectadas: 172 ... peticiones de red: 48 · respuestas desde caché: 0 · errores: 0` (1m55s). After replacing one noisy query, second run → `Noticias recolectadas: 170 dentro de la ventana ... peticiones de red: 0 · respuestas desde caché: 48 · errores: 0 · duplicadas descartadas: 17` (1.3 s), 21–30 per month.
+- **Known limitation:** some results are off-topic (the RSS search is fuzzy); enrichment labels them with no promotion, so they do not affect the promotion statistics.
