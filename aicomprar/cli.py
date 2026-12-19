@@ -168,6 +168,14 @@ def cmd_comparar_sentimiento(args) -> int:
     return 0
 
 
+def cmd_exportar(args) -> int:
+    from .exportar import DESTINO, exportar
+    with db.conectar() as conn:
+        n = exportar(conn)
+    print(f"Exportados {n} registros a {DESTINO.relative_to(DESTINO.parents[1])}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aicomprar", description="Percepción de clientes y chatbot de AI Comprar SAS")
     parser.add_argument("-v", "--detalle", action="store_true", help="logs detallados (DEBUG)")
@@ -209,6 +217,8 @@ def construir_parser() -> argparse.ArgumentParser:
     sub.add_parser("evaluar", help="evalúa las 6 preguntas del enunciado contra SQL").set_defaults(func=cmd_evaluar)
     sub.add_parser("comparar-sentimiento", help="LLM vs pysentimiento contra las estrellas (informe en docs/resultados)"
                    ).set_defaults(func=cmd_comparar_sentimiento)
+    sub.add_parser("exportar", help="exporta la base procesada a entregables/base_procesada.csv"
+                   ).set_defaults(func=cmd_exportar)
     sub.add_parser("estado", help="conteos de registros, enriquecidos y embeddings").set_defaults(func=cmd_estado)
     return parser
 
