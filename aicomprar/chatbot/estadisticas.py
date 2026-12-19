@@ -15,6 +15,7 @@ import psycopg
 from .. import db
 from ..busqueda import JOIN_ENRIQUECIMIENTO, FiltrosBusqueda, condiciones_sql
 from ..config import Config
+from ..enriquecimiento import PROMO_GENERICA
 from ..registro import CANAL_NOTICIA, CANAL_RESENA
 
 DESDE = f"FROM registros r {JOIN_ENRIQUECIMIENTO}"
@@ -162,25 +163,32 @@ def _ranking_productos(conn, f, cfg, periodo) -> Estadisticas:
 
 
 def _promociones(conn, f, cfg, periodo) -> Estadisticas:
-    datos = top_promociones(conn, f)
+    datos = top_promociones(conn, f, limite=10)
     promos = datos["promos"]
     if not promos:
         return Estadisticas("promociones", False,
                             f"ningún registro analizado de {periodo} menciona promociones o eventos comerciales")
+    # Named events lead the ranking; generic "sale or discount" mentions are reported apart.
+    generica = next((p for p in promos if p["promo"] == PROMO_GENERICA), None)
+    principales = [p for p in promos if p["promo"] != PROMO_GENERICA] or promos
     escaso = datos["resenas_con_promo"] < MIN_RESENAS_CON_PROMO
     limitacion = (f"Limitación: solo {datos['resenas_con_promo']} de {datos['resenas_analizadas']} reseñas de "
                   "clientes analizadas mencionan una promoción, así que la interacción (votos de utilidad) se mide "
                   "con pocos datos; las noticias son contexto del sector, no opiniones de clientes.")
     linea = lambda p: (f"{p['promo']}: {p['menciones']} menciones ({p['en_resenas']} en reseñas de clientes, "  # noqa: E731
                        f"{p['en_noticias']} en noticias del sector), {p['interacciones']} votos de utilidad en reseñas")
+    aparte = (f"Además hay {generica['menciones']} menciones de ofertas o descuentos sin un evento con nombre "
+              f"({generica['en_resenas']} en reseñas de clientes, {generica['en_noticias']} en noticias del sector).\n"
+              if generica and generica is not principales[0] else "")
     return Estadisticas(
         "promociones", datos=datos | {"escaso": escaso},
-        texto=(f"Promociones o eventos mencionados en {periodo}: {_enumerar([linea(p) for p in promos])}.\n"
+        texto=(f"Promociones o eventos más mencionados en {periodo}: {_enumerar([linea(p) for p in principales[:5]])}.\n"
+               + aparte
                + (limitacion if escaso else f"{datos['resenas_con_promo']} de {datos['resenas_analizadas']} reseñas "
                   "analizadas mencionan una promoción.")),
-        hechos=[promos[0]["promo"]] + (["limitaci"] if escaso else []),
-        resumen=(f"la promoción o evento más mencionado en {periodo} fue {linea(promos[0])}"
-                 + (f"; le siguen {_lista([p['promo'] for p in promos[1:3]])}" if len(promos) > 1 else "")
+        hechos=[principales[0]["promo"]] + (["limitaci"] if escaso else []),
+        resumen=(f"la promoción o evento más mencionado en {periodo} fue {linea(principales[0])}"
+                 + (f"; le siguen {_lista([p['promo'] for p in principales[1:3]])}" if len(principales) > 1 else "")
                  + "." + (f" {limitacion}" if escaso else "")))
 
 
