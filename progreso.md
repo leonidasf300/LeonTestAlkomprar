@@ -193,3 +193,19 @@ uv run pytest -q                                    # add -m "not ollama" to ski
 
 ## Build cost
 `python scripts/costo_sesion.py --modelo fable --salida docs/resultados/costo_construccion.md` → see `docs/resultados/costo_construccion.md` (generated just before the last commit, so it leaves out the final wrap-up calls).
+
+---
+
+# Opus phase
+
+## F09 — Sentiment comparison (done)
+- `aicomprar/sentimiento.py` + `python -m aicomprar comparar-sentimiento`. Stores `metodo='estrellas'` (1–2 neg, 3 neu, 4–5 pos) and `metodo='pysentimiento'` (English BERTweet, `create_analyzer(task="sentiment", lang="en")`) for every review that already has an LLM label, so the three methods are compared on the same records. Idempotent and resumable (batches of 32, committed one by one). Writes `docs/resultados/comparacion_sentimiento.md` (accuracy, macro F1, confusion matrices, agreement, how to read it) in Spanish.
+- pysentimiento lives in the `sentimiento` dependency group (default locally, skipped in the Docker image because of torch).
+- **Verified (154 reviews with LLM labels at the time):**
+  ```
+  $ uv run python -m aicomprar comparar-sentimiento
+  Etiquetas nuevas: estrellas 154 · pysentimiento 154
+  llm            exactitud  81.8 %  F1 macro  63.9 %  (n=154)
+  pysentimiento  exactitud  81.8 %  F1 macro  63.5 %  (n=154)
+  ```
+  `uv run pytest -q tests/test_sentimiento.py` → `3 passed`. Re-run after the 600-review enrichment (F18) to refresh the report.

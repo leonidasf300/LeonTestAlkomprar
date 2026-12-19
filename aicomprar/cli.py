@@ -157,6 +157,17 @@ def cmd_evaluar(args) -> int:
     return evaluar()
 
 
+def cmd_comparar_sentimiento(args) -> int:
+    from .sentimiento import INFORME, comparar
+    with db.conectar() as conn:
+        n_est, n_pys, res = comparar(conn)
+    print(f"Etiquetas nuevas: estrellas {n_est} · pysentimiento {n_pys}")
+    for metodo, m in res.items():
+        print(f"{metodo:14s} exactitud {100 * m.exactitud:5.1f} %  F1 macro {100 * m.f1_macro:5.1f} %  (n={m.n})")
+    print(f"Informe: {INFORME.relative_to(INFORME.parents[2])}")
+    return 0
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aicomprar", description="Percepción de clientes y chatbot de AI Comprar SAS")
     parser.add_argument("-v", "--detalle", action="store_true", help="logs detallados (DEBUG)")
@@ -196,6 +207,8 @@ def construir_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_preguntar)
 
     sub.add_parser("evaluar", help="evalúa las 6 preguntas del enunciado contra SQL").set_defaults(func=cmd_evaluar)
+    sub.add_parser("comparar-sentimiento", help="LLM vs pysentimiento contra las estrellas (informe en docs/resultados)"
+                   ).set_defaults(func=cmd_comparar_sentimiento)
     sub.add_parser("estado", help="conteos de registros, enriquecidos y embeddings").set_defaults(func=cmd_estado)
     return parser
 

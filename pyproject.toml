@@ -4,15 +4,24 @@ version = "0.1.0"
 description = "Customer-perception intelligence and a grounded Spanish chatbot for AI Comprar SAS"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic==2.23.0",
     "httpx==0.28.1",
     "psycopg[binary]==3.2.3",
     "pydantic==2.10.3",
     "python-dotenv==1.0.1",
     "pyyaml==6.0.2",
+    "streamlit==1.68.0",
 ]
 
 [dependency-groups]
 dev = ["pytest==8.3.4"]
+sentimiento = [
+    "pysentimiento==0.7.3",
+]
+
+[tool.uv]
+# Local runs get the sentiment comparison (torch); the Docker image skips it with --no-group sentimiento.
+default-groups = ["dev", "sentimiento"]
 
 [build-system]
 requires = ["hatchling"]
