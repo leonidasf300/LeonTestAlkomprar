@@ -17,14 +17,14 @@ Proyecto: prueba técnica de Analista de IA. Se construye una solución de perce
 - **Al empezar o retomar:** lee `progreso.md`, `git log --oneline -20` y `features.json`. Corre la verificación de lo ya hecho antes de seguir.
 - **Da avances breves en el chat** al empezar y periódicamente: qué estás haciendo y qué sigue.
 - **No te detengas a pedir confirmación** entre funcionalidades. Las decisiones de diseño ya están tomadas. Si algo no está definido, elige la opción más simple coherente con `arquitectura.md`, anótala en `progreso.md` y continúa.
-- **El trabajo termina cuando todas las entradas de `features.json` están en `"passes": true`.** Los pasos de "Después de Fable" en `PLAN.md` los hacen otras personas y no son motivo para parar antes.
+- **Reparto:** Fable construye el núcleo (F01–F08, F10–F13 y F19) y termina ahí. Opus construye el resto (F09, F14–F18, F20–F25). Cada uno solo marca en `true` las suyas. El proyecto termina cuando todas las entradas de `features.json` están en `"passes": true`.
 
 ## Reglas técnicas
 - Python 3.12, con un venv creado por `uv` en `.venv/`. Las dependencias se fijan en `pyproject.toml` o `requirements.txt`.
 - Todo se configura por variables de entorno (`.env.example` en el repo; `.env` nunca se sube). Las variables están en la sección 6 de `arquitectura.md`.
 - Hay que manejar los errores de forma explícita: Ollama caído, base de datos no disponible, JSON inválido del LLM o datos vacíos. Siempre con un mensaje claro y sin trazas crudas en la interfaz.
 - Código modular y simple: la única abstracción obligatoria son los proveedores de LLM y de embeddings, y las fuentes. Nada de abstracciones para usos únicos.
-- **El enriquecimiento con LLM en CPU es lento:** desarrolla con unas 100 reseñas; luego enriquece en segundo plano solo una muestra de 100 reseñas por mes (600) más las noticias, con un presupuesto de 2–3 h. **No enriquezcas la base completa:** deja listo `scripts/completar_enriquecimiento.py`, reanudable e idempotente, para correrlo de noche después de terminar.
+- **El enriquecimiento con LLM en CPU es lento:** Fable enriquece una muestra de 20 reseñas por mes (120) más las noticias; Opus enriquece después 100 por mes (600) en segundo plano y deja `scripts/completar_enriquecimiento.py`, reanudable e idempotente, para la base completa de noche. **Nadie enriquece la base completa dentro de una sesión de construcción.**
 - Los datos crudos están en `data/raw/amazon2023/` (ya descargados, fuera de git). No los vuelvas a descargar si existen.
 - Las respuestas del chatbot van **siempre en español** y citan fecha, fuente y extracto.
 - Borra los archivos temporales que crees para depurar.

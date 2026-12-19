@@ -18,15 +18,17 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · ☁️ opcional
 | ✅ 1.8 | `CLAUDE.md` con las reglas de trabajo, y permisos de Claude Code para trabajar sin interrupciones | [CLAUDE.md](CLAUDE.md), `.claude/settings.json` |
 | ✅ 1.9 | Prompt maestro | [prompt_maestro.md](prompts/prompt_maestro.md) |
 
-## 2. Construcción con Fable 5.2 (una sola ejecución)
+## 2. Construcción: Fable el núcleo, Opus el resto
 
 | # | Paso | Resultado |
 |---|---|---|
-| ⬜ 2.1 | Lanzar el prompt maestro en la rama `poc-fable` con `/model fable` | — |
+| ⬜ 2.1 | Fable (~USD 20, effort alto): lanzar el prompt maestro en la rama `poc-fable`. Construye F01–F08, F10–F13 y F19 | Núcleo: datos, enriquecimiento, búsqueda, chatbot en terminal y las 6 preguntas en PASA sobre 120 reseñas |
+| ⬜ 2.2 | Opus: F09, F14–F18 y F20–F25, partiendo de la entrega de Fable en `progreso.md` | Prueba de concepto completa en local con Streamlit y Docker, 600 reseñas enriquecidas |
+| ⬜ 2.3 | Opcional, si sobra presupuesto: Fable como revisor (~USD 5–10) sobre el código y las preguntas que fallen | Correcciones puntuales |
 
-Alcance de esta ejecución: **la prueba de concepto completa y funcionando en local, de punta a punta**, sin pausas intermedias para pedir confirmación. Termina cuando **todas** las entradas de `features.json` están en `"passes": true`, con evidencia (comando y salida). Esto incluye ingesta, enriquecimiento de una muestra (600 reseñas; el resto queda para el paso 3.0), base de datos, chatbot, interfaz, evaluación, Docker, README y export de la base. Los pasos de la sección 3 los hacen otras personas después y **no** son motivo para detenerse antes.
+Fable no se detiene a pedir confirmación dentro de su alcance, y termina cuando sus funcionalidades están en `true` con evidencia. Opus continúa con las demás hasta que todas estén en `true`. Los pasos de la sección 3 vienen después.
 
-## 3. Después de Fable
+## 3. Después de la construcción
 
 | # | Paso | Resultado |
 |---|---|---|
