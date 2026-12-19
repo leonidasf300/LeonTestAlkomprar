@@ -1,44 +1,39 @@
 # Plan de trabajo
 
-Objetivo: resolver la [prueba técnica](docs/contexto/prueba_tecnica/enunciado.md) escribiendo un prompt de alto nivel, al estilo de los [prompts del Build Day](docs/contexto/build_day/build_day_prompts.md), construir la prueba de concepto con Claude Fable 5.2 y pulirla con Claude Opus.
+Objetivo: resolver la [prueba técnica](docs/contexto/prueba_tecnica/enunciado.md) con un prompt maestro, al estilo de los [prompts del Build Day](docs/contexto/build_day/build_day_prompts.md), que hace que **Claude Fable 5.2 construya la prueba de concepto completa en una sola ejecución continua**. Después se pule con Claude Opus.
 
-**Entrega:** lunes 22 de diciembre, 4:00 PM, por correo. **Sustentación:** martes 23, 2:00 PM, presencial.
+Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · ☁️ opcional
 
-Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · ★ paso añadido al plan original · ☁️ opcional
-
-## Fase A — Preparación (jueves 18)
+## 1. Preparar la pista (antes de lanzar a Fable)
 
 | # | Paso | Resultado |
 |---|---|---|
-| ✅ 0 ★ | Organizar el repo, transcribir los prompts y el enunciado | `docs/contexto/` |
-| ✅ 1 | Investigar prompts de alto nivel y Fable 5.2 | [prompts_y_fable.md](docs/investigacion/prompts_y_fable.md) |
-| ✅ 2 ★ | Revisar el entorno | [decisiones.md](docs/diseno/decisiones.md) |
-| ✅ 3 ★ | Elegir y evaluar los datos (Amazon 2023 Electronics) | [datasets.md](docs/investigacion/datasets.md) |
+| ✅ 1.1 | Organizar el repo, transcribir el enunciado y los prompts del Build Day | `docs/contexto/` |
+| ✅ 1.2 | Investigar prompts de alto nivel y Fable 5.2 | [prompts_y_fable.md](docs/investigacion/prompts_y_fable.md) |
+| ✅ 1.3 | Elegir y evaluar los datos (Amazon 2023 Electronics) | [datasets.md](docs/investigacion/datasets.md) |
+| ✅ 1.4 | Cerrar decisiones y la arquitectura | [decisiones.md](docs/diseno/decisiones.md), [arquitectura.md](docs/diseno/arquitectura.md) |
+| ✅ 1.5 | Revisar la alineación con el enunciado | [alineacion_enunciado.md](docs/diseno/alineacion_enunciado.md) |
+| ✅ 1.6 | Entorno: Python 3.12 (uv), Ollama con modelos en D:, Docker Desktop, imagen de pgvector | Entorno listo |
+| ✅ 1.7 | Criterios de aceptación + `features.json` (todo en `"passes": false`) | [criterios_aceptacion.md](docs/diseno/criterios_aceptacion.md), [features.json](features.json) |
+| ✅ 1.8 | `CLAUDE.md` con las reglas de trabajo, y permisos de Claude Code para trabajar sin interrupciones | [CLAUDE.md](CLAUDE.md), `.claude/settings.json` |
+| ✅ 1.9 | Prompt maestro | [prompt_maestro.md](prompts/prompt_maestro.md) |
 
-## Fase B — Diseño (jueves 18)
-
-| # | Paso | Resultado |
-|---|---|---|
-| ✅ 4 | Discutir los detalles técnicos | [decisiones.md](docs/diseno/decisiones.md), [arquitectura.md](docs/diseno/arquitectura.md) |
-| ⬜ 5 ★ | Definir criterios de aceptación verificables ("Earth ≈ 365") | `docs/diseno/criterios_aceptacion.md` |
-| ⬜ 6 | Escribir el prompt maestro | `prompts/prompt_maestro.md` |
-
-## Fase C — Construcción (viernes 19 – sábado 20)
+## 2. Construcción con Fable 5.2 (una sola ejecución)
 
 | # | Paso | Resultado |
 |---|---|---|
-| ⬜ 7a ★ | Preparar el entorno: instalar Ollama (modelos en D:), arrancar Docker, crear el venv de Python 3.12 | Entorno listo |
-| ⬜ 7 | Construir la prueba de concepto con Fable 5.2 | `src/`, `docker-compose.yml` |
-| ⬜ 8 ★ | Evaluar contra los criterios del paso 5 | `docs/resultados/evaluacion.md` |
-| ⬜ 9 | Iterar con Opus sobre las fallas | Commits incrementales |
+| ⬜ 2.1 | Lanzar el prompt maestro en la rama `poc-fable` con `/model fable` | — |
 
-## Fase D — Entrega (domingo 21 – lunes 22)
+Alcance de esta ejecución: **la prueba de concepto completa, de punta a punta**, sin pausas intermedias para pedir confirmación. Termina cuando **todas** las entradas de `features.json` están en `"passes": true`, con evidencia (comando y salida). Esto incluye ingesta, enriquecimiento, base de datos, chatbot, interfaz, evaluación, Docker, README y export de la base. Los pasos de la sección 3 los hacen otras personas después y **no** son motivo para detenerse antes.
+
+## 3. Después de Fable
 
 | # | Paso | Resultado |
 |---|---|---|
-| ⬜ 10 ★ | Análisis de resultados: hallazgos, tendencias por temporada y oportunidades | `docs/resultados/hallazgos.md` |
-| ⬜ 11 ★ | Docker probado desde cero | `docker compose up` funciona |
-| ⬜ 12 ★ | README final: instalación, configuración, ejecución y limitaciones | `README.md` |
-| ⬜ 13 ☁️ | Despliegue en la nube, **solo si sobra tiempo**: Streamlit Cloud + Supabase + API de Claude | Sección 8 de [arquitectura.md](docs/diseno/arquitectura.md) |
-| ⬜ 14 ★ | Presentación de 15 min: proceso, demo, hallazgos, desafíos y plan B si falla la demo | `docs/sustentacion/` |
-| ⬜ 15 ★ | Enviar por correo antes del lunes 22 a las 4:00 PM | — |
+| ⬜ 3.1 | Revisar la prueba de concepto contra `features.json` y los criterios | `docs/resultados/evaluacion.md` |
+| ⬜ 3.2 | Iterar con Opus sobre las fallas y la calidad | Commits incrementales |
+| ⬜ 3.3 | Revisar los hallazgos, tendencias y oportunidades de mejora | `docs/resultados/hallazgos.md` |
+| ⬜ 3.4 | Probar `docker compose up` desde cero en un entorno limpio | — |
+| ⬜ 3.5 ☁️ | Despliegue en la nube, solo si sobra tiempo: Streamlit Cloud + Supabase + API de Claude | Sección 8 de [arquitectura.md](docs/diseno/arquitectura.md) |
+| ⬜ 3.6 | Presentación de 15 min: proceso, demo, hallazgos, desafíos y plan B si falla la demo | `docs/sustentacion/` |
+| ⬜ 3.7 | Enviar por correo: presentación, código y herramientas | — |

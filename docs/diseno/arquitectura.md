@@ -12,8 +12,8 @@ Documento de diseño consolidado a partir de [decisiones.md](decisiones.md). Es 
 ```
 ┌────────────── Ingesta (offline, en el PC) ──────────────┐
 │ fuentes/<fuente>  →  Registro (esquema común)           │
-│   amazon2023 (principal) · melisa (alternativa B)       │
-│   scraping (futuro)                                     │
+│   amazon2023 (reseñas) · web_noticias (RSS, propio)     │
+│   melisa (alternativa B) · scraping redes (futuro)      │
 │        ↓ limpieza, ventana de fechas, muestreo,         │
 │          mapeo de categorías                            │
 │        ↓ enriquecimiento: sentimiento (LLM y            │
@@ -44,6 +44,7 @@ Documento de diseño consolidado a partir de [decisiones.md](decisiones.md). Es 
 | Volumen | Muestra estratificada por mes y categoría de **~3.000 reseñas** para el enriquecimiento con LLM. El universo completo (~41.800) queda disponible para estadísticas sin LLM |
 | Categorías | Las de Amazon se mapean a una taxonomía tipo Alkomprar: Computadores y tablets · Audio · TV y video · Celulares y wearables · Accesorios · Cámaras y seguridad · Otros |
 | Interacción | `helpful_vote` funciona como proxy de interacción |
+| Fuente 2: noticias | **Recolector propio por RSS de Google News** (`fuente=web_noticias`, `canal=noticia`): noticias sobre campañas, promociones y retail de tecnología en Colombia dentro de la misma ventana. Ver 2.1 |
 | Alternativa B | MeLiSA (Mercado Libre, español, Colombia). No tiene fechas, así que habría que asignarlas y marcarlas `fecha_sintetica` |
 | Futuro | Scraping respetuoso: sin login, sin evadir bloqueos, con autores anonimizados |
 
@@ -69,6 +70,21 @@ Toda fuente entrega exactamente esto. Lo que viene después no sabe de qué fuen
 | `categoria` | texto | Taxonomía tipo Alkomprar |
 
 Los campos derivados se calculan en la ingesta: `mes` (1–6) y `temporada` (1–2).
+
+### 2.1 Recolector de noticias (recolección propia)
+
+Cubre el componente "recolección de datos" del enunciado y aporta el contexto de **campañas y promociones** que las reseñas casi no tienen (pregunta 4).
+
+| Aspecto | Decisión |
+|---|---|
+| Fuente | RSS de Google News: `https://news.google.com/rss/search?q=<consulta>+after:<desde>+before:<hasta>&hl=es-419&gl=CO&ceid=CO:es-419` |
+| Consultas | Configurables en un archivo (por ejemplo `config/consultas_noticias.yaml`). Por defecto: Black Friday, Cyber Monday, Prime Day, Amor y Amistad, Navidad, descuentos en tecnología y retail de electrónica en Colombia (Alkomprar, Alkosto, Ktronix, Éxito, Falabella), **una consulta por mes de la ventana** para cubrir los 6 meses |
+| Qué se guarda | Solo los campos del RSS: título, fecha, medio, enlace y descripción. **No se descarga el cuerpo del artículo** |
+| Buenas prácticas | User-Agent identificable, pausa entre peticiones (≥ 2 s), caché local (`data/raw/noticias/`), deduplicación por enlace y título, y manejo de errores de red sin romper la ingesta |
+| Volumen esperado | Decenas a pocos cientos de noticias (el RSS devuelve ~100 por consulta como máximo). Suficiente como contexto |
+| Ventana | La misma del análisis (julio–diciembre de 2022), configurable. Con las fechas actuales recolecta noticias recientes, lo que demuestra que el sistema sirve con datos de hoy |
+| Uso en el chatbot | Las noticias son **contexto del sector y de campañas**, no opiniones de clientes de AI Comprar SAS. El chatbot debe distinguirlas al citarlas ("según noticias del sector…") |
+| Enriquecimiento | El mismo flujo: sentimiento, temas y promo o evento mencionado |
 
 ## 3. Enriquecimiento (por registro)
 
@@ -114,7 +130,7 @@ El flujo fijo es robusto y responde las 6 preguntas del enunciado.
 
 | Variable | Local | Nube |
 |---|---|---|
-| `DATA_SOURCE` | `amazon2023` | Igual |
+| `DATA_SOURCES` | `amazon2023,web_noticias` (lista; cada fuente se puede activar o desactivar) | Igual |
 | `EMPRESA_NOMBRE` | `AI Comprar SAS` | Igual |
 | `LLM_PROVIDER` | `ollama` | `anthropic` |
 | `LLM_MODEL` | `qwen2.5:7b` | Un modelo Claude |

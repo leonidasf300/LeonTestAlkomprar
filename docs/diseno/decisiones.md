@@ -10,7 +10,8 @@ Todas las decisiones están **cerradas** (2026-12-18). Arriba está el resumen; 
 | P3 | Ventana | Julio–diciembre **de 2022**. T1 = meses 1–3, T2 = meses 4–6 |
 | P2 | Verificación | Sin tendencias plantadas: la verdad de referencia se calcula por SQL sobre los datos reales |
 | D2 | Empresa | **AI Comprar SAS**, configurable |
-| P6 | Scraping | Pospuesto, como fuente futura |
+| P6 | Scraping | Scraping de redes pospuesto, como fuente futura |
+| — | Recolección propia | **Recolector de noticias por RSS de Google News** (campañas y promociones del sector), en el alcance de la prueba de concepto. Ver [alineacion_enunciado.md](alineacion_enunciado.md) |
 | P7 | Fuentes | Esquema común `Registro` con fuentes intercambiables (`DATA_SOURCE`) |
 | D3 | Base de datos | **PostgreSQL + pgvector** en local; preparada para Supabase |
 | P9 | Sentimiento | LLM + pysentimiento, comparados contra las estrellas |
@@ -30,14 +31,7 @@ Todas las decisiones están **cerradas** (2026-12-18). Arriba está el resumen; 
 > Submit presentation, code, and tools via email reply, copying Santiago Gomez Rubio by Dec 22 at 4:00 PM.
 > Present in person on Dec 23 at 2:00 PM, arriving 15 mins early.
 
-| Día | Trabajo |
-|---|---|
-| **Jue 18** | Cerrar decisiones y escribir el prompt maestro |
-| **Vie 19** | Fable 5.2 construye la prueba de concepto; instalar Ollama y Docker |
-| **Sáb 20** | Evaluar contra los criterios e iterar con Opus |
-| **Dom 21** | Análisis de resultados, Docker probado desde cero, README. Nube solo si sobra tiempo |
-| **Lun 22** | Presentación y ensayo; **enviar antes de las 4:00 PM** |
-| **Mar 23** | Sustentación presencial a las 2:00 PM (llegar 1:45 PM) |
+El orden de trabajo está en [PLAN.md](../../PLAN.md).
 
 ## Entorno revisado (2026-12-18)
 
