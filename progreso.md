@@ -3,7 +3,7 @@
 Bitácora de la construcción de la prueba de concepto. Cada funcionalidad terminada añade una entrada: qué se hizo, cómo se verificó (comando y extracto de la salida) y qué sigue.
 
 ## Estado inicial (preparación)
-- La especificación, los criterios y `features.json` están listos: las 24 funcionalidades en `"passes": false`.
+- La especificación, los criterios y `features.json` están listos: las 25 funcionalidades en `"passes": false`.
 - **Entorno:**
   - Python 3.12 disponible vía `uv`.
   - Docker Desktop corriendo.

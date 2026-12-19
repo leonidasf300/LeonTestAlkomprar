@@ -24,7 +24,7 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · ☁️ opcional
 |---|---|---|
 | ⬜ 2.1 | Lanzar el prompt maestro en la rama `poc-fable` con `/model fable` | — |
 
-Alcance de esta ejecución: **la prueba de concepto completa, de punta a punta**, sin pausas intermedias para pedir confirmación. Termina cuando **todas** las entradas de `features.json` están en `"passes": true`, con evidencia (comando y salida). Esto incluye ingesta, enriquecimiento de una muestra (600 reseñas; el resto queda para el paso 3.0), base de datos, chatbot, interfaz, evaluación, Docker, README y export de la base. Los pasos de la sección 3 los hacen otras personas después y **no** son motivo para detenerse antes.
+Alcance de esta ejecución: **la prueba de concepto completa y funcionando en local, de punta a punta**, sin pausas intermedias para pedir confirmación. Termina cuando **todas** las entradas de `features.json` están en `"passes": true`, con evidencia (comando y salida). Esto incluye ingesta, enriquecimiento de una muestra (600 reseñas; el resto queda para el paso 3.0), base de datos, chatbot, interfaz, evaluación, Docker, README y export de la base. Los pasos de la sección 3 los hacen otras personas después y **no** son motivo para detenerse antes.
 
 ## 3. Después de Fable
 

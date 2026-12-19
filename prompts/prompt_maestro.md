@@ -11,7 +11,7 @@ Construye una **solución completa de inteligencia de percepción de clientes** 
 
 El sistema debe hacer cuatro cosas:
 - **Recolectar** reseñas reales de Amazon Reviews 2023 (Electronics, julio–diciembre de 2022, ya descargadas en `data/raw/amazon2023/`) y **noticias reales del sector**, con un recolector propio por RSS de Google News sobre campañas y promociones (Prime Day, Black Friday, Navidad).
-- **Enriquecer** cada registro con un LLM local (Ollama `qwen2.5:7b`): sentimiento, temas y promociones mencionadas. Compara ese sentimiento con un clasificador especializado y con las estrellas de la reseña, y muestra la exactitud de cada método.
+- **Enriquecer** los registros con un LLM local (Ollama `qwen2.5:7b`): sentimiento, temas y promociones mencionadas. Compara ese sentimiento con un clasificador especializado y con las estrellas de la reseña, y muestra la exactitud de cada método.
 - **Guardar** todo en PostgreSQL + pgvector, que cumple dos roles: base relacional para las estadísticas y base vectorial (embeddings `bge-m3`) para la búsqueda semántica.
 - **Responder** con un flujo fijo y robusto, sin agente libre:
   1. el LLM extrae de la pregunta los filtros (mes, temporada, tema, intención);
@@ -23,6 +23,8 @@ El sistema debe hacer cuatro cosas:
 Dale a Mercadeo una interfaz en Streamlit con el chat, citas desplegables y un **panel de tendencias por mes y temporada**. Todo debe correr con `docker compose up` (db, ollama, app). Los proveedores de LLM y de embeddings, y la base, deben poder cambiarse por configuración, para que pasar a la nube (Supabase + API de Claude) sea cuestión de variables.
 
 **Funciona si un script, sin intervención humana, hace al chatbot las 6 preguntas del enunciado, calcula la respuesta correcta con SQL por su cuenta, y las 6 pasan:** citas existentes, fechas correctas, en español y con la cifra o el tema correcto. Es el equivalente a "la Tierra da ≈ 365 días".
+
+**Entrega de esta corrida: la prueba de concepto funcionando en local, de punta a punta.** Al terminar, con `docker compose up` (y también con el comando local documentado), la app abre en `http://localhost:8501`, responde en español con citas y muestra el panel de tendencias, sobre las 600 reseñas enriquecidas más las noticias. Completar el enriquecimiento del resto de la base después es solo agregar datos con un comando ya probado, sin tocar código. Nada de lo que entregues puede depender de ese paso para funcionar.
 
 ## Lo que ya está decidido (léelo antes de empezar)
 - [CLAUDE.md](../CLAUDE.md): reglas de trabajo.
@@ -46,7 +48,7 @@ Las decisiones de [docs/diseno/decisiones.md](../docs/diseno/decisiones.md) no s
 - **Ambición:** se evalúan la recolección, el chatbot, la calidad del código, Docker y el análisis. Quiero manejo de errores real, estados vacíos y mensajes claros. Pero **nada de sobreingeniería**: la complejidad mínima que cumpla la especificación.
 - **Avances:** da una línea al empezar y avances breves periódicos en el chat.
 - **No te detengas a pedir confirmación.** Si algo no está definido, elige lo más simple y coherente con la arquitectura, anótalo en `progreso.md` y sigue.
-- **Terminas cuando todas las entradas de `features.json` están en `true`.** Al final, deja un resumen en `progreso.md`: qué se construyó, la evidencia de la evaluación de las 6 preguntas, las limitaciones y lo que harías después.
+- **Terminas cuando todas las entradas de `features.json` están en `true`**, y la última (F25) es la verificación final de que la prueba de concepto funciona en local. Al final, deja un resumen en `progreso.md`, con los comandos exactos para la demo: qué se construyó, la evidencia de la evaluación de las 6 preguntas, las limitaciones y lo que harías después.
 
 ---
 
