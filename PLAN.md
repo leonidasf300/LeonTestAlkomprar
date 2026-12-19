@@ -22,8 +22,8 @@ Leyenda: ✅ hecho · 🟡 en curso · ⬜ pendiente · ☁️ opcional
 
 | # | Paso | Resultado |
 |---|---|---|
-| ⬜ 2.1 | Fable (~USD 20, effort alto): lanzar el prompt maestro en la rama `poc-fable`. Construye F01–F08, F10–F13 y F19 | Núcleo: datos, enriquecimiento, búsqueda, chatbot en terminal y las 6 preguntas en PASA sobre 120 reseñas |
-| ⬜ 2.2 | Opus: F09, F14–F18 y F20–F25, partiendo de la entrega de Fable en `progreso.md` | Prueba de concepto completa en local con Streamlit y Docker, 600 reseñas enriquecidas |
+| ✅ 2.1 | Fable (USD 22,64 reales, effort alto): lanzar el prompt maestro en la rama `poc-fable`. Construye F01–F08, F10–F13 y F19 | Núcleo: datos, enriquecimiento, búsqueda, chatbot en terminal y las 6 preguntas en PASA sobre 120 reseñas |
+| ✅ 2.2 | Opus: F09, F14–F18 y F20–F25, partiendo de la entrega de Fable en `progreso.md` | Prueba de concepto completa en local con Streamlit y Docker, 600 reseñas enriquecidas |
 | ⬜ 2.3 | Opcional, si sobra presupuesto: Fable como revisor (~USD 5–10) sobre el código y las preguntas que fallen | Correcciones puntuales |
 
 Fable no se detiene a pedir confirmación dentro de su alcance, y termina cuando sus funcionalidades están en `true` con evidencia. Opus continúa con las demás hasta que todas estén en `true`. Los pasos de la sección 3 vienen después.
@@ -35,9 +35,9 @@ Fable no se detiene a pedir confirmación dentro de su alcance, y termina cuando
 | ⬜ 3.0 | De noche, con Opus: lanzar `scripts/completar_enriquecimiento.py` para enriquecer las ~2.400 reseñas restantes (7–12 h), y a la mañana revisar el log y la evaluación regenerada | Base completa enriquecida |
 | ⬜ 3.1 | Revisar la prueba de concepto contra `features.json` y los criterios | `docs/resultados/evaluacion.md` |
 | ⬜ 3.2 | Iterar con Opus sobre las fallas y la calidad | Commits incrementales |
-| ⬜ 3.2b | Regenerar el costo total (Fable + Opus) con `python scripts/costo_sesion.py --salida docs/resultados/costo_construccion.md` para la presentación | Tokens y USD |
-| ⬜ 3.3 | Revisar los hallazgos, tendencias y oportunidades de mejora | `docs/resultados/hallazgos.md` |
-| ⬜ 3.4 | Probar `docker compose up` desde cero en un entorno limpio | — |
+| ✅ 3.2b | Regenerar el costo total (Fable + Opus) con `python scripts/costo_sesion.py --salida docs/resultados/costo_construccion.md` para la presentación | Tokens y USD |
+| 🟡 3.3 | Revisar los hallazgos (borrador listo), tendencias y oportunidades de mejora | `docs/resultados/hallazgos.md` |
+| ✅ 3.4 | Probar `docker compose up` desde cero en un entorno limpio | Verificado (F20 y F25 en `progreso.md`) |
 | ⬜ 3.5 ☁️ | Despliegue en la nube, solo si sobra tiempo: Streamlit Cloud + Supabase + API de Claude | Sección 8 de [arquitectura.md](docs/diseno/arquitectura.md) |
 | ⬜ 3.6 | Presentación de 15 min: proceso, demo, hallazgos, desafíos y plan B si falla la demo | `docs/sustentacion/` |
 | ⬜ 3.7 | Enviar por correo: presentación, código y herramientas | — |

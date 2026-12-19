@@ -248,7 +248,7 @@ uv run pytest -q                                    # add -m "not ollama" to ski
 - `MIN_RESENAS_RANKING` default raised from 5 to 20 (Fable's suggestion once 600 were enriched): with 5, season 1 was "won" by Celulares y wearables on 6 analysed reviews; with 20 the ranking is Accesorios (season 1, 74 % on 188) and Cámaras y seguridad (season 2, 76 % on 25). `.env.example` could not be edited (the `Read(./.env.*)` deny rule also blocks it), so it may still show the old value: the user should update `MIN_RESENAS_RANKING=20` there by hand.
 - **Final regeneration:** `uv run python scripts/completar_enriquecimiento.py --por-mes 100` → 0 pending, comparison on 600 reviews (LLM 87.3 % accuracy / 66.8 % macro F1; pysentimiento 84.3 % / 65.5 %), `6 de 6 preguntas pasan`, `Export: 3170 registros`, figures written. The script now also runs `scripts/cifras_hallazgos.py` as its last step.
 
-## F22 — README in Spanish (written; marked with F25 after the final from-scratch check)
+## F22 — README in Spanish (done)
 - Sections: what it does, architecture, requirements, data download (HF URLs + `filtra_amazon.py`), configuration table, local and Docker execution, evaluation, deliverables, limitations (fictional company, English dataset, 2022, partial download, sample analysed with AI, no social media, news as context, interaction metric, 7B precision, dataset license and citation Hou et al. 2024), structure, and how it was built.
 
 ## F23 — Findings draft (done)
@@ -257,3 +257,41 @@ uv run pytest -q                                    # add -m "not ollama" to ski
 
 ## F24 — Green suite and clean repo (done)
 - **Verified:** `uv run pytest -q` (including the test marked `ollama`, real model) → `77 passed in 71.08s`. `git status --short --ignored` shows only `.venv`, `data/`, `logs/` and caches as ignored, no temporary files; no credentials tracked (`.env` is ignored and never read). The Streamlit dev server used for checks was stopped.
+- **Verified (F22):** the README commands are the ones run in F20 (clean compose project from scratch) and F25 (final state); `python -m aicomprar.eval`, `scripts/exploracion/filtra_amazon.py` (stdin + output path) and every CLI command it names exist.
+
+## F25 — Final check of the local delivery (done)
+- Small UI fix found here: the "Ventana" KPI used English month abbreviations ("Dec 2022"); now Spanish ("jul 2022 – dic 2022"). `tests/test_ui.py` → `4 passed`.
+- **Verified with the final repo state:**
+  - `OLLAMA_MODELS_DIR=D:/ollama/models docker compose up -d --build` → stack up in 18 s (db healthy with the final base, ollama healthy, ollama-init done without pulling, app healthy); `curl localhost:8501/_stcore/health` → `ok`; no symlinks created in the models folder.
+  - UI script driven inside the app container (AppTest, real Ollama container and Postgres): 0 exceptions, 0 errors; trends tab with KPIs `Reseñas cargadas 3.000 · Reseñas analizadas con IA 600 · Noticias del sector 170` and the four charts; "¿Cuál fue la percepción general de los usuarios durante la primera temporada?" answered in 110 s with "📎 Fuentes citadas (3)" (dated reviews with stars and sentiment).
+  - `docker compose exec app python -m aicomprar.eval` → `6 de 6 preguntas pasan`, exit 0 (`logs/eval_docker.log`).
+  - `python scripts/costo_sesion.py --salida docs/resultados/costo_construccion.md` → generated.
+
+# Final summary
+All 25 features in `features.json` are `"passes": true`.
+
+**State of the proof of concept:** 3,000 Amazon reviews (Jul–Dec 2022, 500 per month) + 170 Colombian news; 600 reviews (100 per month) and all news enriched with `qwen2.5:7b`; 3,170 embeddings (`bge-m3`); 6/6 assignment questions pass locally and in Docker; 77 tests pass; LLM sentiment 87.3 % vs stars (pysentimiento 84.3 %).
+
+**Demo commands:**
+```
+# local
+docker compose up -d db
+uv run streamlit run aicomprar/ui.py              # http://localhost:8501
+uv run python -m aicomprar preguntar "¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?"
+uv run python -m aicomprar.eval                   # 6/6, exit 0 (~5 min on CPU)
+uv run python -m aicomprar estado
+
+# Docker (whole stack)
+OLLAMA_MODELS_DIR=D:/ollama/models docker compose up -d --build
+docker compose exec app python -m aicomprar preparar --muestra-por-mes 5 --enriquecer-por-mes 5   # only on an empty base
+
+# overnight: enrich the remaining ~2,400 reviews and regenerate every result (~6 h)
+uv run python scripts/completar_enriquecimiento.py
+```
+
+**Deliverables:** `README.md`, `entregables/base_procesada.csv`, `docs/resultados/hallazgos.md` (+ `cifras_hallazgos.md`), `evaluacion_6_preguntas.md`, `comparacion_sentimiento.md`, `costo_construccion.md`, `Dockerfile`, `docker-compose.yml`.
+
+**Open points for the user:**
+- `.env.example` may still say `MIN_RESENAS_RANKING=5`; the code default is now 20 (the deny rule on `.env.*` blocks editing it).
+- Optional: overnight run of the full base; cloud deployment (PLAN 3.5); presentation (PLAN 3.6).
+- Answers take 40–110 s on CPU; for the live demo, warm the model with one question first.

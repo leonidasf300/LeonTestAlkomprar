@@ -14,7 +14,7 @@ import streamlit as st
 
 from aicomprar import db, tendencias
 from aicomprar.chatbot import Respuesta, responder
-from aicomprar.config import get_config
+from aicomprar.config import MESES_ES, get_config
 from aicomprar.errores import ErrorApp
 
 log = logging.getLogger("aicomprar.ui")
@@ -132,7 +132,7 @@ def pestana_tendencias() -> None:
     c1.metric("Reseñas cargadas", f"{res['resenas']:,}".replace(",", "."))
     c2.metric("Reseñas analizadas con IA", f"{res['resenas_enriquecidas']:,}".replace(",", "."))
     c3.metric("Noticias del sector", res["noticias"])
-    c4.metric("Ventana", f"{res['desde']:%b %Y} – {res['hasta']:%b %Y}")
+    c4.metric("Ventana", " – ".join(f"{MESES_ES[d.month - 1][:3]} {d.year}" for d in (res["desde"], res["hasta"])))
     st.caption("El sentimiento, los temas y las promociones se calculan sobre las reseñas analizadas con IA; "
                "el volumen y la interacción, sobre todas las reseñas cargadas.")
 
