@@ -46,9 +46,24 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 ## F05 — web_noticias collector (done)
 - Google News RSS, 8 queries in `config/consultas_noticias.yaml` × 6 window months, 5 news kept per query and month. Stores RSS fields only (the outlet goes in `marca`), identifiable User-Agent, 2 s pause, cache per query and month in `data/raw/noticias/`, deduplication by link and title, items dated outside the window dropped.
 - Network errors are logged and skipped. Google answered one request with **429**; the collector now stops requesting for the rest of the run when that happens and the next run fetches only what is missing.
-- **Verified:** first run `uv run python -m aicomprar recolectar` → `Noticias recolectadas: 172 ... peticiones de red: 48 · respuestas desde caché: 0 · errores: 0` (1m55s). After replacing one noisy query, second run → `Noticias recolectadas: 170 dentro de la ventana ... peticiones de red: 0 · respuestas desde caché: 48 · errores: 0 · duplicadas descartadas: 17` (1.3 s), 21–30 per month.
+- **Verified:** first run `uv run python -m aicomprar recolectar` → `Noticias recolectadas: 172 ... peticiones de red: 48 · respuestas desde caché: 0 · errores: 0` (1m55s). After replacing one noisy query, second run → `Noticias recolectadas: 170 dentro de la ventana ... peticiones de red: 0 · respuestas desde caché: 48 · errores: 0 · duplicadas descartadas: 13` (1.3 s), 21–30 per month.
 - **Known limitation:** some results are off-topic (the RSS search is fuzzy); enrichment labels them with no promotion, so they do not affect the promotion statistics.
 
 ## F06 — Idempotent load (done)
 - `db.guardar_registros` upserts by `id` (`ON CONFLICT (id) DO UPDATE`).
 - **Verified:** `uv run python -m aicomprar ingestar` twice → both runs end with `Total en la base: amazon2023 3000 · web_noticias 170`.
+
+## F07 — End-to-end skeleton (done)
+- Thin path first, on ~100 reviews: 3,000 reviews loaded, **102 enriched** (17 per month, `enriquecer --por-mes 17 --fuentes amazon2023`, 8.6 s per record, 0 failed), their embeddings indexed (33 s), and one question answered in the terminal. Modules: `proveedores.py` (LLM and embeddings behind a minimal interface, Ollama implementation), `enriquecimiento.py`, `busqueda.py`, `chatbot/` (filters → SQL statistics → vector search → cited answer) and the CLI commands `enriquecer`, `indexar`, `buscar`, `preguntar`, `estado`.
+- **Verified:** `uv run python -m aicomprar preguntar "¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?"` (39 s) →
+  ```
+  Filtros (llm): intención=quejas · periodo=noviembre de 2022 (mes 5) · sentimiento=negativo
+
+  Las principales quejas de los usuarios en noviembre de 2022 (mes 5) se centraron en el funcionamiento (3 reseñas), la calidad (1 reseña) y el diseño (1 reseña). Según las reseñas, los clientes reportaron problemas de durabilidad en accesorios [1], volumen insuficiente en auriculares [2] y zips defectuosos en mochilas [3].
+
+  Citas:
+  [1] 2022-11-30 · amazon2023 (reseña de cliente) · "Easy set up, but durability an issue.. I ordered this product July 5, 2022. ..." · id amazon2023:705b9193658adff0
+  [2] 2022-11-17 · amazon2023 (reseña de cliente) · "More quiet than expected. The volume doesn’t go up high enough." · id amazon2023:f4c547ece26ff5f9
+  [3] 2022-11-15 · amazon2023 (reseña de cliente) · "Unzips. This is a dull looking backpack and the zip gets undone as soon as you put anything in the bag." · id amazon2023:d9f68ee68c024ecc
+  ```
+  The 3 cited ids exist: `SELECT count(*) FROM registros WHERE id IN (...)` → `3`.

@@ -124,6 +124,39 @@ def cmd_estado(args) -> int:
     return 0
 
 
+# --- search and chatbot ------------------------------------------------------------
+def cmd_buscar(args) -> int:
+    from .busqueda import FiltrosBusqueda, buscar
+    filtros = FiltrosBusqueda(meses=args.mes, temporada=args.temporada, sentimiento=args.sentimiento,
+                              categoria=args.categoria, fuente=args.fuente)
+    with db.conectar() as conn:
+        filas = buscar(conn, args.consulta, filtros, args.k)
+    if not filas:
+        print("Sin resultados para esos filtros (¿faltan embeddings? ejecute: python -m aicomprar indexar).")
+        return 0
+    for f in filas:
+        texto = " ".join(f"{f['titulo']}. {f['texto']}".split())[:110]
+        print(f"{f['similitud']:.3f} · {f['fecha']:%Y-%m-%d} · mes {f['mes']} · {f['fuente']} · {f['categoria']} · "
+              f"{f['sentimiento'] or 'sin enriquecer'} · {texto}")
+    return 0
+
+
+def cmd_preguntar(args) -> int:
+    from .chatbot import responder
+    r = responder(args.pregunta)
+    f = r.filtros
+    print(f"Filtros ({f.origen}): intención={f.intencion} · periodo={r.periodo}"
+          + (f" · categoría={f.categoria}" if f.categoria else "") + (f" · temas={f.temas}" if f.temas else "")
+          + (f" · sentimiento={f.sentimiento}" if f.sentimiento else "") + "\n")
+    print(r.como_texto())
+    return 0
+
+
+def cmd_evaluar(args) -> int:
+    from .eval import main as evaluar
+    return evaluar()
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="aicomprar", description="Percepción de clientes y chatbot de AI Comprar SAS")
     parser.add_argument("-v", "--detalle", action="store_true", help="logs detallados (DEBUG)")
@@ -148,6 +181,21 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--solo-enriquecidos", action="store_true", help="solo registros ya enriquecidos")
     p.set_defaults(func=cmd_indexar)
 
+    p = sub.add_parser("buscar", help="búsqueda semántica con filtros")
+    p.add_argument("consulta")
+    p.add_argument("--mes", type=int, action="append", help="mes de la ventana (repetible)")
+    p.add_argument("--temporada", type=int, choices=(1, 2))
+    p.add_argument("--sentimiento", choices=("positivo", "neutro", "negativo"))
+    p.add_argument("--categoria")
+    p.add_argument("--fuente")
+    p.add_argument("-k", type=int, default=5)
+    p.set_defaults(func=cmd_buscar)
+
+    p = sub.add_parser("preguntar", help="responde una pregunta en español con citas")
+    p.add_argument("pregunta")
+    p.set_defaults(func=cmd_preguntar)
+
+    sub.add_parser("evaluar", help="evalúa las 6 preguntas del enunciado contra SQL").set_defaults(func=cmd_evaluar)
     sub.add_parser("estado", help="conteos de registros, enriquecidos y embeddings").set_defaults(func=cmd_estado)
     return parser
 
