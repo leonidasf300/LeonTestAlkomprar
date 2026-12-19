@@ -20,3 +20,8 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
 - `pyproject.toml` (pinned deps, `uv.lock`), Python 3.12 venv with `uv`, package `aicomprar/`, `.env.example` with every variable of arquitectura.md §6 plus the window and sample settings, `.gitignore` (the old one had a BOM that broke its first pattern).
 - Settings live in `aicomprar/config.py`; defaults equal the local setup, so no `.env` is needed to develop.
 - **Verified:** `uv run python -c "import aicomprar; ..."` → `aicomprar 0.1.0 | julio de 2022 a diciembre de 2022 (meses 1 a 6) | ('amazon2023', 'web_noticias')`.
+
+## F02 — Database (done)
+- `docker-compose.yml` with the `db` service (`pgvector/pgvector:pg16`) and `sql/schema.sql` mounted in `docker-entrypoint-initdb.d`; the schema is idempotent and `python -m aicomprar init-db` applies it anywhere (Supabase included).
+- **Decision:** the db publishes host port **5433** (`DB_PORT`) because 5432 is often taken by a local Postgres. `enriquecimiento` has two columns beyond the spec: `error` (flags failed rows, excluded from statistics) and `creado_en`.
+- **Verified:** `docker compose up -d db` then `docker compose exec -T db psql -U aicomprar -d aicomprar -c "\dt" -c "\dx vector" -c "\d embeddings"` → tables `embeddings`, `enriquecimiento`, `registros`; extension `vector 1.0.0`; `vector vector(1024)` with index `embeddings_vector_hnsw hnsw (vector vector_cosine_ops)`.
