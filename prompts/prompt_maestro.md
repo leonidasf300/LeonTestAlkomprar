@@ -1,9 +1,8 @@
 # Prompt maestro — construcción de la prueba de concepto con Claude Fable 5.2
 
-**Cómo lanzarlo:**
-1. En Claude Code, en `d:\DPythonProjects\AlkomprarTest`, crea la rama: `git switch -c poc-fable`.
-2. Ejecuta `/model fable` y sube el effort a alto.
-3. Pega el texto de abajo (todo lo que está entre las líneas).
+**Cómo lanzarlo:** en Claude Code, en `d:\DPythonProjects\AlkomprarTest` y en la rama `poc-fable` (ya creada), ejecuta `/model fable`, sube el effort a alto y escribe: *"Lee prompts/prompt_maestro.md y ejecútalo."*
+
+> **Fable:** este archivo es tu encargo. Tu tarea es todo lo que está entre las dos líneas horizontales de abajo. Trabaja en la rama `poc-fable`, que ya existe (compruébalo con `git branch --show-current`). Las notas al final del archivo son para las personas: ignóralas.
 
 ---
 
@@ -48,7 +47,7 @@ Las decisiones de [docs/diseno/decisiones.md](../docs/diseno/decisiones.md) no s
 - **Ambición:** se evalúan la recolección, el chatbot, la calidad del código, Docker y el análisis. Quiero manejo de errores real, estados vacíos y mensajes claros. Pero **nada de sobreingeniería**: la complejidad mínima que cumpla la especificación.
 - **Avances:** da una línea al empezar y avances breves periódicos en el chat.
 - **No te detengas a pedir confirmación.** Si algo no está definido, elige lo más simple y coherente con la arquitectura, anótalo en `progreso.md` y sigue.
-- **Terminas cuando todas las entradas de `features.json` están en `true`**, y la última (F25) es la verificación final de que la prueba de concepto funciona en local. Al final, deja un resumen en `progreso.md`, con los comandos exactos para la demo: qué se construyó, la evidencia de la evaluación de las 6 preguntas, las limitaciones y lo que harías después.
+- **Terminas cuando todas las entradas de `features.json` están en `true`**, y la última (F25) es la verificación final de que la prueba de concepto funciona en local. Al final, genera el costo de la construcción con `python scripts/costo_sesion.py --modelo fable --salida docs/resultados/costo_construccion.md` (ya existe, no lo modifiques) y deja un resumen en `progreso.md`, con los comandos exactos para la demo: qué se construyó, la evidencia de la evaluación de las 6 preguntas, las limitaciones y lo que harías después.
 
 ---
 

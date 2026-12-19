@@ -33,6 +33,7 @@ Alcance de esta ejecución: **la prueba de concepto completa y funcionando en lo
 | ⬜ 3.0 | De noche, con Opus: lanzar `scripts/completar_enriquecimiento.py` para enriquecer las ~2.400 reseñas restantes (7–12 h), y a la mañana revisar el log y la evaluación regenerada | Base completa enriquecida |
 | ⬜ 3.1 | Revisar la prueba de concepto contra `features.json` y los criterios | `docs/resultados/evaluacion.md` |
 | ⬜ 3.2 | Iterar con Opus sobre las fallas y la calidad | Commits incrementales |
+| ⬜ 3.2b | Regenerar el costo total (Fable + Opus) con `python scripts/costo_sesion.py --salida docs/resultados/costo_construccion.md` para la presentación | Tokens y USD |
 | ⬜ 3.3 | Revisar los hallazgos, tendencias y oportunidades de mejora | `docs/resultados/hallazgos.md` |
 | ⬜ 3.4 | Probar `docker compose up` desde cero en un entorno limpio | — |
 | ⬜ 3.5 ☁️ | Despliegue en la nube, solo si sobra tiempo: Streamlit Cloud + Supabase + API de Claude | Sección 8 de [arquitectura.md](docs/diseno/arquitectura.md) |
