@@ -157,6 +157,18 @@ def cmd_evaluar(args) -> int:
     return evaluar()
 
 
+def cmd_preparar(args) -> int:
+    """One command for a fresh install (e.g. inside Docker): ingest, enrich and index."""
+    import argparse as _ap
+    print("== 1/3 Carga de las fuentes ==")
+    cmd_ingestar(_ap.Namespace(fuentes=None, muestra_por_mes=args.muestra_por_mes))
+    print("== 2/3 Enriquecimiento con el LLM (en CPU, unos 9 s por registro) ==")
+    cmd_enriquecer(_ap.Namespace(por_mes=args.enriquecer_por_mes, limite=args.limite, fuentes=None,
+                                 reintentar_fallidos=False))
+    print("== 3/3 Embeddings ==")
+    return cmd_indexar(_ap.Namespace(limite=None, solo_enriquecidos=False))
+
+
 def cmd_comparar_sentimiento(args) -> int:
     from .sentimiento import INFORME, comparar
     with db.conectar() as conn:
@@ -215,6 +227,11 @@ def construir_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_preguntar)
 
     sub.add_parser("evaluar", help="evalúa las 6 preguntas del enunciado contra SQL").set_defaults(func=cmd_evaluar)
+    p = sub.add_parser("preparar", help="instalación nueva: ingestar + enriquecer + indexar en un solo paso")
+    p.add_argument("--muestra-por-mes", type=int, default=500, help="reseñas por mes a cargar (por defecto 500)")
+    p.add_argument("--enriquecer-por-mes", type=int, default=20, help="reseñas por mes a enriquecer (por defecto 20)")
+    p.add_argument("--limite", type=int, help="máximo de registros a enriquecer (reseñas y noticias)")
+    p.set_defaults(func=cmd_preparar)
     sub.add_parser("comparar-sentimiento", help="LLM vs pysentimiento contra las estrellas (informe en docs/resultados)"
                    ).set_defaults(func=cmd_comparar_sentimiento)
     sub.add_parser("exportar", help="exporta la base procesada a entregables/base_procesada.csv"

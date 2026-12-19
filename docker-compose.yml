@@ -1,4 +1,8 @@
-# Local stack. This file currently defines the database; the ollama and app services are added in F20.
+# Local stack: database (Postgres + pgvector), Ollama (LLM and embeddings) and the Streamlit app.
+#   docker compose up -d --build        -> app at http://localhost:8501 (models are pulled on first start)
+#   docker compose exec app python -m aicomprar preparar --muestra-por-mes 5 --enriquecer-por-mes 5
+# Set OLLAMA_MODELS_DIR to an existing Ollama models folder to reuse it instead of downloading ~6 GB
+# (models already there are not pulled again, so the folder is only read).
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -17,5 +21,51 @@ services:
       timeout: 3s
       retries: 20
 
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ${OLLAMA_MODELS_DIR:-ollama_models}:/root/.ollama/models
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # One-shot: makes sure both models exist (fast when they are already in the models folder).
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    # Pull only what is missing: an existing models folder (OLLAMA_MODELS_DIR) is never written to.
+    entrypoint: ["sh", "-c", "for m in ${LLM_MODEL:-qwen2.5:7b} ${EMBEDDINGS_MODEL:-bge-m3}; do ollama show $$m >/dev/null 2>&1 || ollama pull $$m || exit 1; done"]
+    restart: "no"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://aicomprar:aicomprar@db:5432/aicomprar
+      OLLAMA_HOST: http://ollama:11434
+      EMPRESA_NOMBRE: ${EMPRESA_NOMBRE:-AI Comprar SAS}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      EMBEDDINGS_PROVIDER: ${EMBEDDINGS_PROVIDER:-ollama}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-bge-m3}
+      DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data          # raw Amazon files and the news cache (not in git, not in the image)
+    ports:
+      - "${APP_PORT:-8501}:8501"
+
 volumes:
   pgdata:
+  ollama_models:
