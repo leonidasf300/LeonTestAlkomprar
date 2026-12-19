@@ -92,3 +92,7 @@ Build log of the proof of concept. Each finished feature adds an entry: what was
   0.674 · 2022-11-24 · mes 5 · web_noticias · Otros · positivo · Consejos para elegir el televisor ideal en la semana de Blue Friday - samsung.com ...
   ```
   `uv run pytest -q tests/test_busqueda.py` → `2 passed` (month, season, sentiment, category and source filters; idempotent indexing).
+
+## F11 — Filter and intent extraction (done)
+- `aicomprar/chatbot/filtros.py`: the LLM returns JSON (months, season, topics, sentiment, category, intent) constrained by a schema and validated with pydantic. The code then **validates it against the question**: explicit time expressions ("mes 5", "meses 3 y 4", "del mes 2 al 4", "primera temporada", month names) are parsed deterministically and win; topic, category and sentiment filters are kept only if a word of the question backs them (a 7B model over-fills them). Periods outside the window (other years, "mes 9", months not in the window) set `fuera_de_ventana`. If the LLM output is invalid after one retry, the rule-based extraction alone is used (`origen="reglas"`).
+- **Verified:** `uv run pytest -q tests/test_filtros.py` → `16 passed`, including `test_las_6_preguntas_del_enunciado_con_el_llm_real` (real qwen2.5:7b, 45 s): Q1 → opinion_general [1]; Q2 → opinion_general [1,2,3]; Q3 → ranking_productos [3,4]; Q4 → promociones []; Q5 → quejas [5]; Q6 → mejor_valorados []; no invented topics or categories.
