@@ -11,3 +11,6 @@ data/
 
 # Run logs
 logs/
+
+# Assignment material (kept locally, not published)
+docs/contexto/

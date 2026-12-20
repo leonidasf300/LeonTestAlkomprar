@@ -186,7 +186,7 @@ sql/schema.sql        esquema (Postgres + pgvector)
 scripts/              corrida nocturna, costo de construcción y scripts de exploración
 tests/                pruebas (pytest)
 docs/
-  contexto/           enunciado de la prueba
+  contexto/           enunciado de la prueba (solo local, no se publica)
   diseno/             arquitectura, decisiones y criterios de aceptación
   investigacion/      datasets evaluados
   resultados/         evaluación, comparación de sentimiento, hallazgos y costo
