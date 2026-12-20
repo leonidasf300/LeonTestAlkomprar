@@ -142,7 +142,8 @@ def _tabla_matriz(m: Metricas) -> list[str]:
     return filas
 
 
-def informe(conn: psycopg.Connection, destino: Path = INFORME) -> dict[str, Metricas]:
+def informe(conn: psycopg.Connection, destino: Path | None = None) -> dict[str, Metricas]:
+    destino = destino or INFORME   # read at call time, so tests can redirect it
     filas = conn.execute(SQL_COMPARACION).fetchall()
     if not filas:
         raise ErrorApp("No hay reseñas con los tres métodos. Ejecute primero el enriquecimiento con el LLM "
