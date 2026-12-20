@@ -14,3 +14,7 @@ logs/
 
 # Assignment material (kept locally, not published)
 docs/contexto/
+
+# Cloud secrets (filled by the user, never committed)
+secretos_nube.toml
+.streamlit/secrets.toml
