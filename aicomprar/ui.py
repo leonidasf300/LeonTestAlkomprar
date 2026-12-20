@@ -12,7 +12,7 @@ import logging
 import pandas as pd
 import streamlit as st
 
-from aicomprar import db, tendencias
+from aicomprar import db, tendencias, voz
 from aicomprar.chatbot import Respuesta, responder
 from aicomprar.config import MESES_ES, get_config
 from aicomprar.errores import ErrorApp
@@ -79,13 +79,15 @@ def mostrar_citas(r: Respuesta) -> None:
             st.caption(" · ".join(enlaces))
 
 
-def mostrar_respuesta(r: Respuesta) -> None:
+def mostrar_respuesta(r: Respuesta, indice: int, nueva: bool = False) -> None:
     if not r.suficiente:
         st.warning(r.texto)
     else:
         st.markdown(r.texto)
     if r.periodo:
         st.caption(f"Periodo analizado: {r.periodo}")
+    if st.session_state.get("modo_voz"):
+        voz.lector(r.texto, key=f"lector_{indice}", auto=nueva)
     mostrar_citas(r)
 
 
@@ -98,14 +100,17 @@ def pestana_chat() -> None:
             if st.button(p, key=f"ejemplo_{i}", width="stretch"):
                 st.session_state.pendiente = p
 
-    for pregunta, respuesta in st.session_state.historial:
+    dictado = voz.microfono() if st.session_state.get("modo_voz") else None
+
+    for i, (pregunta, respuesta) in enumerate(st.session_state.historial):
         with st.chat_message("user"):
             st.markdown(pregunta)
         if respuesta is not None:
             with st.chat_message("assistant"):
-                mostrar_respuesta(respuesta)
+                mostrar_respuesta(respuesta, i)
 
-    pregunta = st.chat_input("Pregunte sobre la percepción de los clientes…") or st.session_state.pop("pendiente", None)
+    pregunta = (st.chat_input("Pregunte sobre la percepción de los clientes…")
+                or st.session_state.pop("pendiente", None) or dictado)
     if not pregunta:
         return
     with st.chat_message("user"):
@@ -114,7 +119,7 @@ def pestana_chat() -> None:
         with st.spinner("Analizando las reseñas y noticias (en CPU puede tardar hasta un minuto)…"):
             respuesta = ejecutar(responder, pregunta)
         if respuesta is not None:
-            mostrar_respuesta(respuesta)
+            mostrar_respuesta(respuesta, len(st.session_state.historial), nueva=True)
     st.session_state.historial.append((pregunta, respuesta))
 
 
@@ -191,6 +196,9 @@ with st.sidebar:
     st.markdown(f"- LLM: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
                 f"- Embeddings: `{cfg.embeddings_provider}` · `{cfg.embeddings_model}`\n"
                 f"- Ventana: {cfg.descripcion_ventana()}")
+    st.toggle("🎙️ Modo voz", key="modo_voz",
+              help="Dictar preguntas y escuchar las respuestas (Chrome o Edge). El dictado usa el servicio de voz "
+                   "del navegador y necesita internet; la lectura en voz alta usa las voces del equipo.")
     if st.button("🔄 Actualizar tendencias"):
         datos_tendencias.clear()
     if st.button("🧹 Limpiar conversación"):
