@@ -295,3 +295,8 @@ uv run python scripts/completar_enriquecimiento.py
 - `.env.example` may still say `MIN_RESENAS_RANKING=5`; the code default is now 20 (the deny rule on `.env.*` blocks editing it).
 - Optional: overnight run of the full base; cloud deployment (PLAN 3.5); presentation (PLAN 3.6).
 - Answers take 40–110 s on CPU; for the live demo, warm the model with one question first.
+
+## Full-base enrichment (overnight run, done)
+
+- `uv run python scripts/completar_enriquecimiento.py` (log `logs/completar_noche.out`) finished with exit 0 and `Pendientes por enriquecer: 0`: 3,000 reviews and 170 news enriched, comparison n=3,000 (LLM 87.0 % / F1 66.2 %, pysentimiento 84.0 % / 62.9 %), evaluation `6 de 6 preguntas pasan`, export of 3,170 rows, figures regenerated.
+- `docs/resultados/hallazgos.md` rewritten on the full base. Changes vs the 600 sample: price complaints fall less (27.2 % → 24.9 %, not by half); every category now passes the ranking threshold (season 1: TV y video 75 %; season 2: Cámaras y seguridad 76 %); Computadores y tablets is below average (64 % / 60 %) rather than the worst; Celulares y wearables is the weakest in season 1 (49 %); 9 of 3,000 reviews mention a promotion.
