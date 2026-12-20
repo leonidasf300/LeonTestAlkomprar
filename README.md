@@ -17,6 +17,24 @@ Prueba técnica para el cargo de Analista de IA. La solución recolecta opinione
 
 Gracias al paso 2, el chatbot responde preguntas de agregación ("¿cuáles fueron las **principales** quejas del mes 5?", "¿qué promociones generaron **mayor** interacción?"), que un RAG simple no puede responder bien.
 
+## Requisitos de la prueba y dónde se cumplen
+
+| Requisito del enunciado | Estado | Dónde |
+|---|---|---|
+| Código fuente en Python | ✅ | `aicomprar/`, `scripts/`, `tests/` (77 pruebas) |
+| Base de información con fecha, fuente y contenido | ✅ | [entregables/base_procesada.csv](entregables/base_procesada.csv): 3.170 registros con sus etiquetas |
+| Chatbot funcional local | ✅ | `uv run streamlit run aicomprar/ui.py`, con Ollama en el equipo |
+| Docker (contenerización) | ✅ | [Dockerfile](Dockerfile) y [docker-compose.yml](docker-compose.yml): base de datos, Ollama y app |
+| README con instalación, configuración, ejecución, requisitos, dependencias y limitaciones | ✅ | Este documento |
+| Resultados: hallazgos, tendencias y oportunidades | ✅ | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) |
+| Las 6 preguntas de ejemplo | ✅ 6 de 6 | Evaluación automática: [evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
+| Dos temporadas (meses 1–3 y 4–6) | ✅ | Julio–septiembre y octubre–diciembre de 2022 (Prime Day, Black Friday, Navidad) |
+| Recolección y procesamiento de datos | ✅ | Recolector propio de noticias por RSS, ingesta del dataset de reseñas y enriquecimiento con el LLM |
+| Fuentes: redes sociales y anuncios | ⚠️ No incluidas | Requieren API con permisos o scraping con inicio de sesión, contrario a "respetar las condiciones de acceso". Se usaron fuentes web públicas; el diseño admite el canal `red_social` (ver [Limitaciones](#limitaciones)) |
+| Percepción de la empresa en los últimos 6 meses | ⚠️ Sustituto | Empresa ficticia y reseñas reales de 2022; la empresa y la ventana se cambian por configuración (`EMPRESA_NOMBRE`, `VENTANA_INICIO`) |
+| Uso de un LLM local (Ollama) | ✅ | `qwen2.5:7b` y `bge-m3` |
+| Buenas prácticas: modularidad, manejo de errores | ✅ | Proveedores y fuentes intercambiables; errores claros en español, sin trazas en la interfaz |
+
 ## Arquitectura
 
 ```
@@ -35,7 +53,25 @@ Gracias al paso 2, el chatbot responde preguntas de agregación ("¿cuáles fuer
 - Python 3.12 y [uv](https://docs.astral.sh/uv/).
 - Docker (Docker Desktop en Windows).
 - [Ollama](https://ollama.com) con los modelos `qwen2.5:7b` (4,7 GB) y `bge-m3` (1,2 GB), si se ejecuta fuera de Docker.
-- Unos 16 GB de RAM. No hace falta GPU: todo corre en CPU, aunque el LLM es lento (unos 9 s por reseña al enriquecer y de 30 a 60 s por respuesta del chatbot).
+- Unos 16 GB de RAM. No hace falta GPU: todo corre en CPU, aunque el LLM es lento (unos 8 s por reseña al enriquecer y de 40 a 110 s por respuesta del chatbot).
+
+### Dependencias
+
+Las dependencias de Python están fijadas en [pyproject.toml](pyproject.toml) y en `uv.lock`; `uv sync` las instala todas en `.venv/`.
+
+| Paquete | Para qué |
+|---|---|
+| `streamlit` 1.68 | Interfaz: chat y panel de tendencias |
+| `psycopg[binary]` 3.2 | Conexión a PostgreSQL + pgvector |
+| `httpx` 0.28 | Llamadas a Ollama, a Hugging Face y al RSS de noticias |
+| `pydantic` 2.10 | Validación del JSON que devuelve el LLM |
+| `pyyaml` 6.0 | Consultas del recolector de noticias |
+| `python-dotenv` 1.0 | Configuración desde `.env` |
+| `anthropic` 2.23 | Proveedor opcional de LLM en la nube (`LLM_PROVIDER=anthropic`) |
+| `pysentimiento` 0.7 (grupo `sentimiento`) | Comparación de métodos de sentimiento; instala PyTorch (CPU) y no va en la imagen de Docker |
+| `pytest` 8.3 (grupo `dev`) | Pruebas |
+
+Servicios externos al código: PostgreSQL 16 con pgvector (imagen `pgvector/pgvector:pg16`) y Ollama.
 
 ### Datos de entrada
 
@@ -58,6 +94,7 @@ Copie `.env.example` a `.env` y ajuste lo necesario; todos los valores tienen un
 |---|---|---|
 | `EMPRESA_NOMBRE` | `AI Comprar SAS` | Nombre que usan la interfaz y las respuestas |
 | `DATA_SOURCES` | `amazon2023,web_noticias` | Fuentes activas |
+| `VENTANA_INICIO` / `VENTANA_MESES` | `2022-07-01` / `6` | Inicio y duración de la ventana de análisis (las temporadas son mitades de la ventana) |
 | `DATABASE_URL` | `postgresql://aicomprar:aicomprar@localhost:5433/aicomprar` | Postgres local o Supabase |
 | `LLM_PROVIDER` / `LLM_MODEL` | `ollama` / `qwen2.5:7b` | `anthropic` usa la API de Claude (`ANTHROPIC_API_KEY`) |
 | `EMBEDDINGS_PROVIDER` / `EMBEDDINGS_MODEL` | `ollama` / `bge-m3` | `hf` usa `bge-m3` en Hugging Face (`HF_TOKEN`) |
