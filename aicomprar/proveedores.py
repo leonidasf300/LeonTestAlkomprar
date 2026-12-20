@@ -206,6 +206,20 @@ def crear_llm(cfg: Config | None = None) -> LLM:
     return PROVEEDORES_LLM[cfg.llm_provider](cfg)
 
 
+def modelos_ollama(cfg: Config | None = None) -> list[str]:
+    """Chat models installed in Ollama (embedding models left out). Empty list when Ollama is unreachable."""
+    cfg = cfg or get_config()
+    try:
+        resp = httpx.get(f"{cfg.ollama_host}/api/tags", timeout=httpx.Timeout(5, connect=2))
+        resp.raise_for_status()
+        nombres = [m["name"] for m in resp.json().get("models", [])]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        log.warning("Could not list Ollama models at %s", cfg.ollama_host)
+        return []
+    embeddings = cfg.embeddings_model.split(":")[0]
+    return sorted(n for n in nombres if not (n.split(":")[0] == embeddings or "embed" in n))
+
+
 def crear_embeddings(cfg: Config | None = None) -> Embeddings:
     cfg = cfg or get_config()
     if cfg.embeddings_provider not in PROVEEDORES_EMBEDDINGS:

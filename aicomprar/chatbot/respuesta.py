@@ -52,6 +52,7 @@ class Respuesta:
     periodo: str = ""
     estadisticas: dict = field(default_factory=dict)
     suficiente: bool = True   # False when the answer is "no hay datos suficientes"
+    modelo: str = ""          # LLM that wrote the answer, shown in the UI
 
     def como_texto(self) -> str:
         """Plain rendering for the terminal: answer followed by the citations (date · source · excerpt)."""

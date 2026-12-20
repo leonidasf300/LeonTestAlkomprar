@@ -8,11 +8,12 @@ unexpected ones are logged and shown as a generic message, never as a traceback.
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 import pandas as pd
 import streamlit as st
 
-from aicomprar import db, tendencias, voz
+from aicomprar import db, proveedores, tendencias, voz
 from aicomprar.chatbot import Respuesta, responder
 from aicomprar.config import MESES_ES, get_config
 from aicomprar.errores import ErrorApp
@@ -44,6 +45,20 @@ def ejecutar(funcion, *args, **kwargs):
         log.exception("Unexpected error in the UI")
         st.error("Ocurrió un error inesperado. Revise los logs de la aplicación e intente de nuevo.")
     return None
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def modelos_disponibles() -> list[str]:
+    """Models offered in the sidebar: the configured one first, then the other chat models installed in Ollama."""
+    if cfg.llm_provider != "ollama":
+        return [cfg.llm_model]
+    return [cfg.llm_model] + [m for m in proveedores.modelos_ollama(cfg) if m != cfg.llm_model]
+
+
+def config_chat():
+    """Settings for the chat: the configured ones with the model chosen in the sidebar (enrichment is unaffected)."""
+    modelo = st.session_state.get("modelo_chat") or cfg.llm_model
+    return cfg if modelo == cfg.llm_model else replace(cfg, llm_model=modelo)
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -84,8 +99,9 @@ def mostrar_respuesta(r: Respuesta, indice: int, nueva: bool = False) -> None:
         st.warning(r.texto)
     else:
         st.markdown(r.texto)
-    if r.periodo:
-        st.caption(f"Periodo analizado: {r.periodo}")
+    detalle = [f"Periodo analizado: {r.periodo}" if r.periodo else "", f"Modelo: {r.modelo}" if r.modelo else ""]
+    if any(detalle):
+        st.caption(" · ".join(d for d in detalle if d))
     if st.session_state.get("modo_voz"):
         voz.lector(r.texto, key=f"lector_{indice}", auto=nueva)
     mostrar_citas(r)
@@ -117,7 +133,7 @@ def pestana_chat() -> None:
         st.markdown(pregunta)
     with st.chat_message("assistant"):
         with st.spinner("Analizando las reseñas y noticias (en CPU puede tardar hasta un minuto)…"):
-            respuesta = ejecutar(responder, pregunta)
+            respuesta = ejecutar(responder, pregunta, cfg=config_chat())
         if respuesta is not None:
             mostrar_respuesta(respuesta, len(st.session_state.historial), nueva=True)
     st.session_state.historial.append((pregunta, respuesta))
@@ -193,7 +209,11 @@ st.caption("Reseñas reales de clientes de electrónica (Amazon Reviews 2023, ju
 
 with st.sidebar:
     st.markdown("### Configuración")
-    st.markdown(f"- LLM: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
+    st.selectbox("🧠 Modelo del chat", modelos_disponibles(), key="modelo_chat",
+                 help="Modelo que responde las preguntas en esta sesión. Con Ollama se listan los modelos "
+                      "instalados (descargue otros con `ollama pull`). No cambia el análisis guardado ni los "
+                      "embeddings; las respuestas validadas en la evaluación usan el modelo configurado.")
+    st.markdown(f"- LLM por defecto: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
                 f"- Embeddings: `{cfg.embeddings_provider}` · `{cfg.embeddings_model}`\n"
                 f"- Ventana: {cfg.descripcion_ventana()}")
     st.toggle("🎙️ Modo voz", key="modo_voz",
