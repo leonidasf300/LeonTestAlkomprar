@@ -124,6 +124,31 @@ def cmd_estado(args) -> int:
     return 0
 
 
+def cmd_consultas(args) -> int:
+    """Usage log: questions per day and the latest questions asked in the chat."""
+    with db.conectar() as conn:
+        db.aplicar_esquema(conn)   # idempotent; creates `consultas` on older bases
+        dias = db.consultar(conn, """
+            SELECT creada_en::date AS dia, count(*) AS preguntas, count(DISTINCT sesion) AS sesiones,
+                   count(error) AS errores, round(avg(duracion_s)::numeric, 1) AS seg_prom
+            FROM consultas GROUP BY 1 ORDER BY 1 DESC LIMIT 14""")
+        ultimas = db.consultar(conn, """
+            SELECT to_char(creada_en AT TIME ZONE 'America/Bogota', 'YYYY-MM-DD HH24:MI') AS hora, sesion, modelo,
+                   duracion_s, error IS NOT NULL AS fallo, pregunta
+            FROM consultas ORDER BY creada_en DESC LIMIT %s""", (args.limite,))
+    if not dias:
+        print("Todavía no hay preguntas registradas.")
+        return 0
+    print(f"{'día':<12}{'preguntas':>10}{'sesiones':>10}{'errores':>9}{'seg. prom.':>12}")
+    for d in dias:
+        print(f"{d['dia']!s:<12}{d['preguntas']:>10}{d['sesiones']:>10}{d['errores']:>9}{d['seg_prom']!s:>12}")
+    print(f"\nÚltimas {len(ultimas)} preguntas (hora de Colombia):")
+    for u in ultimas:
+        marca = " ✗" if u["fallo"] else ""
+        print(f"  {u['hora']}  [{u['sesion'][:6]}] {u['modelo'] or '-'} {u['duracion_s'] or 0:.0f}s{marca}  {u['pregunta'][:90]}")
+    return 0
+
+
 # --- search and chatbot ------------------------------------------------------------
 def cmd_buscar(args) -> int:
     from .busqueda import FiltrosBusqueda, buscar
@@ -237,6 +262,9 @@ def construir_parser() -> argparse.ArgumentParser:
     sub.add_parser("exportar", help="exporta la base procesada a entregables/base_procesada.csv"
                    ).set_defaults(func=cmd_exportar)
     sub.add_parser("estado", help="conteos de registros, enriquecidos y embeddings").set_defaults(func=cmd_estado)
+    p = sub.add_parser("consultas", help="uso del chat: preguntas por día y las últimas preguntas")
+    p.add_argument("--limite", type=int, default=20, help="cuántas preguntas recientes mostrar")
+    p.set_defaults(func=cmd_consultas)
     return parser
 
 

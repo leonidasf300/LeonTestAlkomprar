@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import httpx
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from aicomprar import proveedores
@@ -52,6 +53,7 @@ def test_modelo_elegido_llega_al_chatbot(monkeypatch):
     monkeypatch.setattr(chatbot, "responder", falso)
     monkeypatch.setattr(proveedores, "modelos_ollama", lambda cfg=None: ["llama3.1:8b", cfg.llm_model])
     monkeypatch.setenv("DATABASE_URL", "postgresql://nadie:nada@localhost:1/nada")
+    st.cache_data.clear()   # the model list is cached across AppTest runs in the same process
     at = AppTest.from_file(APP, default_timeout=60).run()
     selector = at.selectbox(key="modelo_chat")
     assert selector.value == get_config().llm_model          # the configured model is the default

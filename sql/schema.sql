@@ -47,3 +47,19 @@ CREATE TABLE IF NOT EXISTS embeddings (
     vector      vector(1024) NOT NULL             -- bge-m3
 );
 CREATE INDEX IF NOT EXISTS embeddings_vector_hnsw ON embeddings USING hnsw (vector vector_cosine_ops);
+
+-- Usage log: one row per chat question (no personal data; the session id is random per browser tab).
+CREATE TABLE IF NOT EXISTS consultas (
+    id         BIGSERIAL PRIMARY KEY,
+    creada_en  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    sesion     TEXT NOT NULL,
+    pregunta   TEXT NOT NULL,
+    modelo     TEXT,
+    intencion  TEXT,
+    periodo    TEXT,
+    citas      INT,
+    suficiente BOOLEAN,
+    duracion_s REAL,
+    error      TEXT                                -- NULL when the question was answered
+);
+CREATE INDEX IF NOT EXISTS consultas_creada_idx ON consultas (creada_en);

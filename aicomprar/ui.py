@@ -8,6 +8,8 @@ unexpected ones are logged and shown as a generic message, never as a traceback.
 from __future__ import annotations
 
 import logging
+import time
+import uuid
 from dataclasses import replace
 
 import pandas as pd
@@ -37,14 +39,30 @@ st.set_page_config(page_title=f"{cfg.empresa_nombre} · Percepción de clientes"
 
 def ejecutar(funcion, *args, **kwargs):
     """Run a call and turn every failure into a message in the UI. Returns None on failure."""
+    st.session_state.ultimo_error = None
     try:
         return funcion(*args, **kwargs)
     except ErrorApp as e:
+        st.session_state.ultimo_error = str(e)
         st.error(str(e))
-    except Exception:  # noqa: BLE001 - last line of defence: log it, show a clean message
+    except Exception as e:  # noqa: BLE001 - last line of defence: log it, show a clean message
         log.exception("Unexpected error in the UI")
+        st.session_state.ultimo_error = f"{type(e).__name__}: {e}"[:500]
         st.error("Ocurrió un error inesperado. Revise los logs de la aplicación e intente de nuevo.")
     return None
+
+
+def registrar_uso(pregunta: str, respuesta: Respuesta | None, modelo: str, duracion_s: float) -> None:
+    """Store the question in the usage log (best effort, never shown to the user)."""
+    if "sesion" not in st.session_state:
+        st.session_state.sesion = uuid.uuid4().hex[:12]
+    filtros = respuesta.filtros if respuesta else None
+    db.registrar_consulta(
+        sesion=st.session_state.sesion, pregunta=pregunta[:2000],
+        modelo=(respuesta.modelo if respuesta and respuesta.modelo else modelo),
+        intencion=getattr(filtros, "intencion", None), periodo=respuesta.periodo if respuesta else None,
+        citas=len(respuesta.citas) if respuesta else None, suficiente=respuesta.suficiente if respuesta else None,
+        duracion_s=round(duracion_s, 1), error=st.session_state.get("ultimo_error"))
 
 
 @st.cache_data(ttl=60, show_spinner=False)
@@ -133,7 +151,10 @@ def pestana_chat() -> None:
         st.markdown(pregunta)
     with st.chat_message("assistant"):
         with st.spinner("Analizando las reseñas y noticias (en CPU puede tardar hasta un minuto)…"):
-            respuesta = ejecutar(responder, pregunta, cfg=config_chat())
+            inicio = time.perf_counter()
+            cfg_chat = config_chat()
+            respuesta = ejecutar(responder, pregunta, cfg=cfg_chat)
+        registrar_uso(pregunta, respuesta, cfg_chat.llm_model, time.perf_counter() - inicio)
         if respuesta is not None:
             mostrar_respuesta(respuesta, len(st.session_state.historial), nueva=True)
     st.session_state.historial.append((pregunta, respuesta))
@@ -221,6 +242,7 @@ with st.sidebar:
                    "del navegador y necesita internet; la lectura en voz alta usa las voces del equipo.")
     if st.button("🔄 Actualizar tendencias"):
         datos_tendencias.clear()
+    st.caption("Las preguntas se registran sin datos personales para medir el uso de la demo.")
     if st.button("🧹 Limpiar conversación"):
         st.session_state.historial = []
 
