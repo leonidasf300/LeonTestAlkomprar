@@ -185,7 +185,7 @@ El script hace al chatbot las 6 preguntas del enunciado, calcula la verdad con c
 | Chatbot local | `uv run streamlit run aicomprar/ui.py` o `docker compose up` |
 | Demo en línea | https://aicomprar-percepcion.streamlit.app |
 | Dockerfile y compose | [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml) |
-| Resumen de hallazgos | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) |
+| Resumen de hallazgos | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) · PDF: [entregables/hallazgos.pdf](entregables/hallazgos.pdf) |
 | Presentación de la sustentación | [docs/presentacion/index.html](docs/presentacion/index.html) |
 | Evaluación de las 6 preguntas | [docs/resultados/evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
 | Comparación de métodos de sentimiento | [docs/resultados/comparacion_sentimiento.md](docs/resultados/comparacion_sentimiento.md) |
