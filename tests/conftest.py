@@ -14,6 +14,13 @@ from aicomprar.config import get_config
 from aicomprar.registro import CANAL_NOTICIA, CANAL_RESENA, Registro
 
 
+@pytest.fixture(autouse=True)
+def _sin_registro_de_uso(request, monkeypatch):
+    """Tests never write to the real usage log; tests marked `registro` exercise the real function."""
+    if "registro" not in request.keywords:
+        monkeypatch.setattr(db, "registrar_consulta", lambda *a, **k: True)
+
+
 @pytest.fixture
 def conn():
     """Connection whose search_path points to a throwaway schema with the real tables."""

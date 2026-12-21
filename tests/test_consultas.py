@@ -14,6 +14,7 @@ APP = str(Path(__file__).resolve().parent.parent / "aicomprar" / "ui.py")
 
 
 @pytest.mark.db
+@pytest.mark.registro
 def test_registrar_consulta_guarda_la_fila(conn):
     assert db.registrar_consulta(conn, sesion="abc123", pregunta="¿Quejas del mes 5?", modelo="qwen2.5:7b",
                                  intencion="quejas", citas=4, suficiente=True, duracion_s=43.2)
@@ -22,6 +23,7 @@ def test_registrar_consulta_guarda_la_fila(conn):
                     "error": None}
 
 
+@pytest.mark.registro
 def test_registro_sin_base_no_falla(monkeypatch):
     from dataclasses import replace
 

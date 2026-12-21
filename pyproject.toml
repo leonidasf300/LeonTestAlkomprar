@@ -35,4 +35,5 @@ testpaths = ["tests"]
 markers = [
     "db: needs the Postgres service (docker compose up -d db)",
     "ollama: needs a running Ollama with the configured models (slow on CPU)",
+    "registro: exercises the real usage-log function (otherwise it is replaced by a no-op)",
 ]
