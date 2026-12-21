@@ -35,6 +35,8 @@ class Config:
     min_resenas_ranking: int
     dir_datos: Path
     presentacion_url: str = ""
+    ntfy_topic: str = ""
+    ntfy_url: str = "https://ntfy.sh"
 
     # --- analysis window helpers -------------------------------------------------
     def inicio_mes(self, mes: int) -> datetime:
@@ -93,4 +95,6 @@ def get_config() -> Config:
         min_resenas_ranking=int(env("MIN_RESENAS_RANKING", "20")),
         dir_datos=Path(env("DATA_DIR", str(RAIZ / "data"))),
         presentacion_url=env("PRESENTACION_URL", "https://leonidasf300.github.io/LeonTestAlkomprar/presentacion/"),
+        ntfy_topic=env("NTFY_TOPIC", "").strip(),
+        ntfy_url=env("NTFY_URL", "https://ntfy.sh").rstrip("/"),
     )

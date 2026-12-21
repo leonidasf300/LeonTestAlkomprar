@@ -310,3 +310,8 @@ uv run python scripts/completar_enriquecimiento.py
 - `docs/presentacion/index.html`: one self-contained HTML file (no external assets, works offline), 13 slides in Spanish with speaker notes (N), fullscreen (F) and arrow-key navigation. Figures come from hallazgos.md, comparacion_sentimiento.md and costo_construccion.md. The build slide includes the user's time: about 14 h active, measured from message timestamps in the Claude Code sessions (2026-12-18 to 2026-12-21), plus about 6 h outside them, valued at an assumed USD 25/h.
 - Sidebar button "Ver presentación" points to `PRESENTACION_URL` (default: the repo's GitHub Pages URL, live once the repo is public and Pages is enabled from `main` /docs).
 - Checked every slide in Chrome at 1523x784. Suite: 89 passed.
+
+## Push notices for each question (ntfy)
+- `aicomprar/avisos.py`: when `NTFY_TOPIC` is set, each chat question sends a notice (question, model, seconds; no personal data) to ntfy.sh in a background thread. A failure is logged and never reaches the chat. Off when the variable is empty, so local runs stay silent.
+- Tests: no topic -> nothing sent; with a topic -> right JSON; network error swallowed; the app sends one notice per question. An autouse fixture blocks real notices in every test. Suite: 93 passed, 0 skipped.
+- Real check: a notice published to a random topic was read back from `https://ntfy.sh/<topic>/json?poll=1` with title, question, model and time.

@@ -17,7 +17,7 @@ Prueba técnica para el cargo de Analista de IA. La solución recolecta opinione
 | **Guardar** | PostgreSQL + pgvector: base relacional para las estadísticas y base vectorial (`bge-m3`) para la búsqueda semántica | `sql/schema.sql`, `aicomprar/db.py` |
 | **Responder** | Flujo fijo (no un agente libre): 1) el LLM extrae filtros e intención de la pregunta; 2) el código ejecuta consultas SQL fijas por intención y una búsqueda vectorial con esos filtros; 3) el LLM redacta solo con esos datos y el código garantiza las cifras clave y las citas | `aicomprar/chatbot/` |
 | **Mostrar** | Streamlit: chat con citas desplegables, panel de tendencias, selector de modelo y modo voz opcional (dictar la pregunta y escuchar la respuesta) | `aicomprar/ui.py`, `aicomprar/voz.py` |
-| **Medir el uso** | Cada pregunta del chat queda registrada (sin datos personales) con modelo, duración y resultado | tabla `consultas`, `python -m aicomprar consultas` |
+| **Medir el uso** | Cada pregunta del chat queda registrada (sin datos personales) con modelo, duración y resultado, con aviso opcional al celular | tabla `consultas`, `python -m aicomprar consultas`, `aicomprar/avisos.py` (ntfy) |
 | **Evaluar** | Un script hace al chatbot las 6 preguntas del enunciado, calcula la respuesta correcta con SQL independiente y reporta PASA/FALLA | `aicomprar/eval.py` |
 
 Gracias al paso 2, el chatbot responde preguntas de agregación ("¿cuáles fueron las **principales** quejas del mes 5?", "¿qué promociones generaron **mayor** interacción?"), que un RAG simple no puede responder bien.
@@ -109,6 +109,7 @@ Copie `.env.example` a `.env` y ajuste lo necesario; todos los valores tienen un
 | `MUESTRA_POR_MES` | `500` | Reseñas por mes que se cargan |
 | `MIN_RESENAS_RANKING` | `20` | Mínimo de reseñas analizadas para que una categoría entre al ranking de mejor valoradas |
 | `PRESENTACION_URL` | página de GitHub Pages del repositorio | Enlace del botón “Ver presentación” en la barra lateral; vacío lo oculta |
+| `NTFY_TOPIC` / `NTFY_URL` | vacío / `https://ntfy.sh` | Aviso al celular con cada pregunta del chat (app [ntfy](https://ntfy.sh), suscrita a ese tema). Vacío lo apaga. Use un nombre aleatorio: quien lo conozca puede leer los avisos |
 
 ## Ejecución local
 
@@ -212,6 +213,7 @@ aicomprar/            paquete principal
   chatbot/            filtros → estadísticas SQL → búsqueda → respuesta citada
   ui.py               interfaz Streamlit
   voz.py              modo voz (dictado y lectura en el navegador)
+  avisos.py           aviso por ntfy con cada pregunta del chat
   eval.py             evaluación de las 6 preguntas
 config/               consultas del recolector de noticias
 sql/schema.sql        esquema (Postgres + pgvector)

@@ -15,7 +15,7 @@ from dataclasses import replace
 import pandas as pd
 import streamlit as st
 
-from aicomprar import db, proveedores, tendencias, voz
+from aicomprar import avisos, db, proveedores, tendencias, voz
 from aicomprar.chatbot import Respuesta, responder
 from aicomprar.config import MESES_ES, get_config
 from aicomprar.errores import ErrorApp
@@ -63,6 +63,8 @@ def registrar_uso(pregunta: str, respuesta: Respuesta | None, modelo: str, durac
         intencion=getattr(filtros, "intencion", None), periodo=respuesta.periodo if respuesta else None,
         citas=len(respuesta.citas) if respuesta else None, suficiente=respuesta.suficiente if respuesta else None,
         duracion_s=round(duracion_s, 1), error=st.session_state.get("ultimo_error"))
+    avisos.avisar_pregunta(cfg, pregunta, respuesta.modelo if respuesta and respuesta.modelo else modelo,
+                           duracion_s, error=st.session_state.get("ultimo_error"))
 
 
 @st.cache_data(ttl=60, show_spinner=False)

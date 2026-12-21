@@ -9,7 +9,7 @@ import psycopg
 import pytest
 from psycopg.rows import dict_row
 
-from aicomprar import db
+from aicomprar import avisos, db
 from aicomprar.config import get_config
 from aicomprar.registro import CANAL_NOTICIA, CANAL_RESENA, Registro
 
@@ -19,6 +19,12 @@ def _sin_registro_de_uso(request, monkeypatch):
     """Tests never write to the real usage log; tests marked `registro` exercise the real function."""
     if "registro" not in request.keywords:
         monkeypatch.setattr(db, "registrar_consulta", lambda *a, **k: True)
+
+
+@pytest.fixture(autouse=True)
+def _sin_avisos_reales(monkeypatch):
+    """Tests never send real ntfy notices, even when NTFY_TOPIC is set on the machine."""
+    monkeypatch.setattr(avisos, "_enviar", lambda url, cuerpo: None)
 
 
 @pytest.fixture
