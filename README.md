@@ -6,6 +6,8 @@ Prueba técnica para el cargo de Analista de IA. La solución recolecta opinione
 
 **Demo en línea:** https://aicomprar-percepcion.streamlit.app (misma base analizada; en la nube responde Claude Sonnet, ver [Despliegue en la nube](#despliegue-en-la-nube)). La solución principal corre en local con Ollama, como pide el enunciado.
 
+**Presentación:** [docs/presentacion/index.html](docs/presentacion/index.html), un solo archivo que se abre en el navegador sin internet (flechas para avanzar, F pantalla completa, N notas del presentador).
+
 ## Qué hace
 
 | Paso | Cómo | Dónde |
@@ -106,6 +108,7 @@ Copie `.env.example` a `.env` y ajuste lo necesario; todos los valores tienen un
 | `OLLAMA_HOST` | `http://localhost:11434` | Servidor de Ollama |
 | `MUESTRA_POR_MES` | `500` | Reseñas por mes que se cargan |
 | `MIN_RESENAS_RANKING` | `20` | Mínimo de reseñas analizadas para que una categoría entre al ranking de mejor valoradas |
+| `PRESENTACION_URL` | página de GitHub Pages del repositorio | Enlace del botón “Ver presentación” en la barra lateral; vacío lo oculta |
 
 ## Ejecución local
 
@@ -183,6 +186,7 @@ El script hace al chatbot las 6 preguntas del enunciado, calcula la verdad con c
 | Demo en línea | https://aicomprar-percepcion.streamlit.app |
 | Dockerfile y compose | [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml) |
 | Resumen de hallazgos | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) |
+| Presentación de la sustentación | [docs/presentacion/index.html](docs/presentacion/index.html) |
 | Evaluación de las 6 preguntas | [docs/resultados/evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
 | Comparación de métodos de sentimiento | [docs/resultados/comparacion_sentimiento.md](docs/resultados/comparacion_sentimiento.md) |
 
@@ -219,6 +223,8 @@ docs/
   diseno/             arquitectura, decisiones y criterios de aceptación
   investigacion/      datasets evaluados
   resultados/         evaluación, comparación de sentimiento, hallazgos y costo
+  presentacion/       diapositivas de la sustentación (HTML autocontenido)
+  proceso/            lista de funcionalidades, bitácora y prompt maestro de la construcción
 entregables/          base procesada
 data/                 datos crudos y procesados (no se suben a git)
 ```

@@ -34,6 +34,7 @@ class Config:
     database_url: str
     min_resenas_ranking: int
     dir_datos: Path
+    presentacion_url: str = ""
 
     # --- analysis window helpers -------------------------------------------------
     def inicio_mes(self, mes: int) -> datetime:
@@ -91,4 +92,5 @@ def get_config() -> Config:
         database_url=env("DATABASE_URL", "postgresql://aicomprar:aicomprar@localhost:5433/aicomprar"),
         min_resenas_ranking=int(env("MIN_RESENAS_RANKING", "20")),
         dir_datos=Path(env("DATA_DIR", str(RAIZ / "data"))),
+        presentacion_url=env("PRESENTACION_URL", "https://leonidasf300.github.io/LeonTestAlkomprar/presentacion/"),
     )

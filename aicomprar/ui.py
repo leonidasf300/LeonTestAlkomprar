@@ -250,6 +250,9 @@ with st.sidebar:
                    "del navegador y necesita internet; la lectura en voz alta usa las voces del equipo.")
     if st.button("🔄 Actualizar tendencias"):
         datos_tendencias.clear()
+    if cfg.presentacion_url:
+        st.link_button("📽️ Ver presentación", cfg.presentacion_url,
+                       help="Diapositivas de la sustentación: reto, arquitectura, hallazgos y limitaciones.")
     st.caption("Las preguntas se registran sin datos personales para medir el uso de la demo.")
     if st.button("🧹 Limpiar conversación"):
         st.session_state.historial = []

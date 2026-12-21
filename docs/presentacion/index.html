@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Comprar SAS · Percepción de clientes con IA local</title>
+<style>
+  :root {
+    --tinta: #1b2a3a; --suave: #5b6b7c; --linea: #dfe4ea; --fondo: #f7f8fa; --papel: #ffffff;
+    --acento: #e8743b; --acento-suave: #fdeee6; --azul: #2f6db5; --azul-suave: #e8f0fa;
+    --verde: #2e8b57; --rojo: #c0392b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #10161d; overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--tinta); }
+  #escenario { position: absolute; top: 50%; left: 50%; width: 1280px; height: 720px; transform-origin: center center; }
+  .lamina { position: absolute; inset: 0; background: var(--papel); padding: 64px 80px 56px; display: none; flex-direction: column; }
+  .lamina.activa { display: flex; }
+  .lamina::after { content: ""; position: absolute; left: 0; top: 0; width: 8px; height: 100%; background: var(--acento); }
+  .seccion { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--acento); font-weight: 700; margin-bottom: 10px; }
+  h1 { font-size: 56px; line-height: 1.08; font-weight: 750; letter-spacing: -.01em; }
+  h2 { font-size: 40px; line-height: 1.15; font-weight: 700; margin-bottom: 28px; letter-spacing: -.01em; }
+  h3 { font-size: 21px; font-weight: 700; margin-bottom: 8px; }
+  p, li { font-size: 22px; line-height: 1.45; }
+  ul { list-style: none; }
+  ul.puntos li { position: relative; padding-left: 26px; margin-bottom: 12px; }
+  ul.puntos li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 9px; height: 9px; border-radius: 50%; background: var(--acento); }
+  .suave { color: var(--suave); }
+  .pie { position: absolute; left: 80px; right: 80px; bottom: 22px; display: flex; justify-content: space-between; font-size: 13px; color: var(--suave); }
+  .rejilla { display: grid; gap: 22px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .tarjeta { background: var(--fondo); border: 1px solid var(--linea); border-radius: 14px; padding: 22px 24px; }
+  .tarjeta p, .tarjeta li { font-size: 19px; }
+  .cifra { font-size: 50px; font-weight: 800; color: var(--acento); line-height: 1; margin-bottom: 8px; }
+  .cifra.azul { color: var(--azul); }
+  .g4 .cifra { font-size: 40px; }
+  .etiqueta { font-size: 17px; color: var(--suave); line-height: 1.35; }
+  .destacado { background: var(--acento-suave); border-left: 5px solid var(--acento); border-radius: 8px; padding: 16px 22px; font-size: 21px; }
+  table { border-collapse: collapse; width: 100%; font-size: 19px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--linea); }
+  th { color: var(--suave); font-weight: 600; font-size: 16px; text-transform: uppercase; letter-spacing: .05em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .88em; background: var(--azul-suave); color: var(--azul); padding: 2px 7px; border-radius: 5px; }
+  /* portada y cierre */
+  .portada { background: linear-gradient(135deg, #1b2a3a 0%, #24405e 100%); color: #fff; justify-content: center; }
+  .portada .seccion { color: #f4a27a; }
+  .portada h1 { font-size: 64px; max-width: 980px; }
+  .portada p { color: #c9d4df; font-size: 24px; margin-top: 22px; max-width: 900px; }
+  .portada .pie { color: #8fa1b3; }
+  /* flujo de la arquitectura */
+  .flujo { display: flex; align-items: stretch; gap: 0; margin-bottom: 26px; }
+  .paso { flex: 1; background: var(--azul-suave); border: 1px solid #c9dbf0; border-radius: 12px; padding: 16px 16px; }
+  .paso b { display: block; font-size: 20px; color: var(--azul); margin-bottom: 6px; }
+  .paso span { font-size: 16px; color: var(--tinta); line-height: 1.4; display: block; }
+  .flecha { width: 34px; display: flex; align-items: center; justify-content: center; color: var(--suave); font-size: 26px; }
+  .paso.clave { background: var(--acento-suave); border-color: #f3c6ad; }
+  .paso.clave b { color: var(--acento); }
+  /* gráfico de barras */
+  .barras { display: flex; align-items: flex-end; gap: 26px; height: 300px; padding: 0 10px; border-bottom: 2px solid var(--linea); }
+  .barra { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .barra .v { font-size: 19px; font-weight: 700; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  .barra .b { width: 100%; background: #e9a382; border-radius: 6px 6px 0 0; }
+  .barra.alta .b { background: var(--rojo); } .barra.baja .b { background: var(--verde); }
+  .meses { display: flex; gap: 26px; padding: 8px 10px 0; }
+  .meses span { flex: 1; text-align: center; font-size: 16px; color: var(--suave); }
+  .hbarra { display: grid; grid-template-columns: 250px 1fr 70px; align-items: center; gap: 14px; margin-bottom: 14px; font-size: 19px; }
+  .hbarra .pista { height: 26px; background: var(--fondo); border-radius: 6px; overflow: hidden; }
+  .hbarra .relleno { height: 100%; background: var(--acento); border-radius: 6px; }
+  .hbarra .relleno.azul { background: var(--azul); }
+  .hbarra .n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  /* demo */
+  .lista-demo li { font-size: 23px; padding: 14px 0 14px 56px; position: relative; border-bottom: 1px solid var(--linea); }
+  .lista-demo li b.n { position: absolute; left: 0; top: 12px; width: 38px; height: 38px; border-radius: 50%; background: var(--acento); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 19px; }
+  /* notas, progreso y ayuda */
+  #notas { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(16,22,29,.96); color: #e8edf2; font-size: 17px; line-height: 1.5;
+    padding: 16px 28px 22px; display: none; max-height: 34vh; overflow: auto; border-top: 3px solid var(--acento); }
+  #notas.visible { display: block; }
+  #notas b { color: #f4a27a; }
+  #progreso { position: fixed; left: 0; top: 0; height: 4px; background: var(--acento); transition: width .2s; }
+  #ayuda { position: fixed; right: 14px; top: 10px; color: #6f8193; font-size: 12px; transition: opacity .6s; }
+  #ayuda.oculta { opacity: 0; }
+  #notas.visible ~ #ayuda { display: none; }
+  .notas { display: none; }
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #escenario { position: static; transform: none !important; width: auto; height: auto; }
+    .lamina { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; }
+    #notas, #progreso, #ayuda { display: none !important; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="progreso"></div>
+<div id="escenario">
+
+<!-- 1 -->
+<section class="lamina portada">
+  <div class="seccion">Prueba técnica · Analista de IA</div>
+  <h1>Qué opinan los clientes de AI Comprar SAS, leído por una IA local</h1>
+  <p>Reseñas y noticias analizadas con un modelo de lenguaje que corre en el equipo, y un chatbot en español que responde citando fecha, fuente y extracto.</p>
+  <div class="pie"><span>Python · PostgreSQL + pgvector · Ollama · Streamlit · Docker</span><span>Diciembre de 2026</span></div>
+  <div class="notas">Presentarse en una frase. Idea central: Mercadeo puede preguntar en español qué opinan los clientes y cada respuesta viene con la evidencia. Todo corre en local; la nube es opcional.</div>
+</section>
+
+<!-- 2 -->
+<section class="lamina">
+  <div class="seccion">El reto</div>
+  <h2>Mercadeo quiere saber qué piensan los clientes, con evidencia</h2>
+  <div class="rejilla g2">
+    <div>
+      <h3>Las 6 preguntas del área</h3>
+      <ul class="puntos">
+        <li>¿Qué opinó la gente durante el mes 1?</li>
+        <li>¿Percepción general de la primera temporada?</li>
+        <li>¿Productos con más interés en los meses 3 y 4?</li>
+        <li>¿Qué promociones generaron más interacción?</li>
+        <li>¿Principales quejas del mes 5?</li>
+        <li>¿Qué recibió mejores comentarios?</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Las reglas del juego</h3>
+      <ul class="puntos">
+        <li>Desarrollo en Python</li>
+        <li>LLM de ejecución local, como Ollama</li>
+        <li>Respetar las condiciones de acceso de cada fuente</li>
+        <li>Entregar código, base, chatbot, Docker, README y hallazgos</li>
+      </ul>
+      <div class="destacado" style="margin-top:18px">Criterio propio: <b>ninguna respuesta sin cita</b>. Si los datos no alcanzan, el chatbot lo dice.</div>
+    </div>
+  </div>
+  <div class="notas">No leer las preguntas una por una: basta señalar que son seis y que la del mes 5 y la de mejores comentarios se verán en vivo. La pregunta de promociones es la trampa: con datos públicos no se puede medir del todo, y lo vamos a decir.</div>
+</section>
+
+<!-- 3 -->
+<section class="lamina">
+  <div class="seccion">Los datos</div>
+  <h2>Opiniones reales y noticias del sector, sin saltarse ninguna regla</h2>
+  <div class="rejilla g3">
+    <div class="tarjeta"><div class="cifra">3.000</div><div class="etiqueta">reseñas de electrónica (Amazon Reviews 2023), 500 por mes, de julio a diciembre de 2022</div></div>
+    <div class="tarjeta"><div class="cifra azul">170</div><div class="etiqueta">noticias del sector en Colombia (Google News RSS): Prime Day, Día sin IVA, Black Friday</div></div>
+    <div class="tarjeta"><div class="cifra">2</div><div class="etiqueta">temporadas: julio–septiembre y octubre–diciembre (ofertas y Navidad)</div></div>
+  </div>
+  <ul class="puntos" style="margin-top:30px">
+    <li><b>Por qué no redes sociales:</b> los comentarios están detrás de un inicio de sesión. Raspar eso viola sus condiciones, así que quedó un canal listo para conectar sus API oficiales.</li>
+    <li><b>Por qué Amazon:</b> es un conjunto de datos público con fecha, calificación, votos útiles y texto. AI Comprar SAS es ficticia, así que las reseñas sirven de sustituto.</li>
+    <li>Cada registro conserva <b>fecha, fuente y contenido</b>: la base exportada está en <code>entregables/base_procesada.csv</code>.</li>
+  </ul>
+  <div class="notas">Mensaje: la elección de fuentes fue una decisión de cumplimiento, no de comodidad. Las limitaciones de usar un sustituto se documentan en el README y en los hallazgos.</div>
+</section>
+
+<!-- 4 -->
+<section class="lamina">
+  <div class="seccion">Cómo funciona</div>
+  <h2>Del texto suelto a una respuesta con evidencia</h2>
+  <div class="flujo">
+    <div class="paso"><b>1 · Recolectar</b><span>Reseñas y noticias con fecha y fuente. Carga idempotente.</span></div>
+    <div class="flecha">→</div>
+    <div class="paso clave"><b>2 · Enriquecer</b><span>LLM local (qwen2.5 7B) extrae sentimiento, temas, producto y promociones en JSON validado.</span></div>
+    <div class="flecha">→</div>
+    <div class="paso"><b>3 · Indexar</b><span>Embeddings bge-m3 en PostgreSQL + pgvector.</span></div>
+    <div class="flecha">→</div>
+    <div class="paso clave"><b>4 · Responder</b><span>Pregunta → filtros → cifras SQL → búsqueda semántica → respuesta citada.</span></div>
+  </div>
+  <div class="rejilla g2">
+    <div class="tarjeta">
+      <h3>Las cifras salen de SQL, no del modelo</h3>
+      <p>El LLM entiende la pregunta y redacta. Los porcentajes los calcula la base de datos, así que no se los inventa.</p>
+    </div>
+    <div class="tarjeta">
+      <h3>Proveedores intercambiables</h3>
+      <p>Una variable de entorno cambia entre Ollama y Claude, o entre embeddings locales y Hugging Face. El código del chatbot es el mismo.</p>
+    </div>
+  </div>
+  <div class="notas">Este es el diagrama a defender si preguntan "¿por qué no solo RAG?". Respuesta: preguntas como "% de quejas del mes 5" necesitan conteos exactos; la búsqueda vectorial solo aporta los ejemplos que se citan.</div>
+</section>
+
+<!-- 5 -->
+<section class="lamina">
+  <div class="seccion">Demo en vivo · 4 minutos</div>
+  <h2>Veámoslo funcionando</h2>
+  <ul class="lista-demo">
+    <li><b class="n">1</b>“¿Cuáles fueron las principales quejas de los usuarios durante el mes 5?”: cifras, ejemplos y fuentes citadas</li>
+    <li><b class="n">2</b>“¿Qué productos o categorías recibieron mejores comentarios?”: ranking con advertencia de tamaño de muestra</li>
+    <li><b class="n">3</b>Panel de tendencias: sentimiento por mes, temas y categorías</li>
+    <li><b class="n">4</b>Cambio de modelo en vivo: qwen2.5 local (≈1 min en CPU) frente a Claude Sonnet (≈14 s)</li>
+  </ul>
+  <p class="suave" style="margin-top:22px">Local: <code>localhost:8501</code> · En línea: <code>aicomprar-percepcion.streamlit.app</code></p>
+  <div class="notas"><b>Antes de entrar:</b> tener abiertas las dos pestañas y la app de la nube ya despierta. Lanzar primero la pregunta con Sonnet (rápida) y, mientras se explica, dejar corriendo qwen en la otra pestaña. Abrir "Fuentes citadas" para mostrar fecha, fuente y extracto. Si falla internet, todo se puede mostrar en local con Ollama.</div>
+</section>
+
+<!-- 6 -->
+<section class="lamina">
+  <div class="seccion">Hallazgos · percepción</div>
+  <h2>La percepción es estable: 7 de cada 10 reseñas son positivas</h2>
+  <div class="rejilla" style="grid-template-columns: 1.35fr 1fr; align-items:end">
+    <div>
+      <p class="suave" style="font-size:17px;margin-bottom:12px">Reseñas negativas por mes (%)</p>
+      <div class="barras">
+        <div class="barra baja"><div class="v">20,0</div><div class="b" style="height:59.7%"></div></div>
+        <div class="barra alta"><div class="v">26,8</div><div class="b" style="height:80%"></div></div>
+        <div class="barra alta"><div class="v">26,8</div><div class="b" style="height:80%"></div></div>
+        <div class="barra"><div class="v">24,4</div><div class="b" style="height:72.8%"></div></div>
+        <div class="barra"><div class="v">24,0</div><div class="b" style="height:71.6%"></div></div>
+        <div class="barra"><div class="v">23,2</div><div class="b" style="height:69.3%"></div></div>
+      </div>
+      <div class="meses"><span>Jul</span><span>Ago</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dic</span></div>
+    </div>
+    <div>
+      <div class="tarjeta" style="margin-bottom:16px"><div class="cifra">69% → 70%</div><div class="etiqueta">positivas, temporada 1 → temporada 2</div></div>
+      <ul class="puntos">
+        <li><b>Julio</b> es el mejor mes (73% positivas), con Prime Day</li>
+        <li><b>Agosto y septiembre</b> son el punto bajo</li>
+        <li>Recuperación gradual hasta diciembre</li>
+      </ul>
+    </div>
+  </div>
+  <div class="notas">Cifras de la tabla T3 de cifras_hallazgos.md. Advertir que diferencias de uno o dos puntos pueden ser ruido; lo relevante es la estabilidad y el bache de agosto–septiembre.</div>
+</section>
+
+<!-- 7 -->
+<section class="lamina">
+  <div class="seccion">Hallazgos · quejas y categorías</div>
+  <h2>El problema no es el precio: es que el producto falle</h2>
+  <div class="rejilla g2">
+    <div>
+      <p class="suave" style="font-size:17px;margin-bottom:14px">Temas en las reseñas negativas, temporada 2 (%)</p>
+      <div class="hbarra"><span>Funcionamiento</span><div class="pista"><div class="relleno" style="width:86%"></div></div><span class="n">86,0</span></div>
+      <div class="hbarra"><span>Calidad</span><div class="pista"><div class="relleno" style="width:30.2%"></div></div><span class="n">30,2</span></div>
+      <div class="hbarra"><span>Precio u oferta</span><div class="pista"><div class="relleno" style="width:24.9%"></div></div><span class="n">24,9</span></div>
+      <div class="hbarra"><span>Servicio al cliente</span><div class="pista"><div class="relleno" style="width:7.8%"></div></div><span class="n">7,8</span></div>
+      <p class="suave" style="font-size:17px;margin-top:10px">En ofertas el precio pesa menos (27,2 → 24,9), sube la calidad y aparece el servicio al cliente.</p>
+    </div>
+    <div>
+      <div class="tarjeta" style="margin-bottom:16px">
+        <h3>Computadores y tablets</h3>
+        <p>La más consultada (2,5 votos útiles por reseña, de 4 a 6 veces más que Accesorios) y por debajo del promedio: 60–64% positivas.</p>
+      </div>
+      <div class="tarjeta" style="margin-bottom:16px">
+        <h3>Cámaras y seguridad</h3>
+        <p>El mayor salto: de 59% a 76% positivas, primera en la temporada 2.</p>
+      </div>
+      <div class="tarjeta">
+        <h3>Promociones</h3>
+        <p>Viven en las noticias, no en las reseñas: solo <b>9 de 3.000</b> las mencionan.</p>
+      </div>
+    </div>
+  </div>
+  <div class="notas">La pregunta de promociones se responde con honestidad: con estos datos no se puede medir qué promoción generó más interacción. Eso lleva a la recomendación de medir en la fuente.</div>
+</section>
+
+<!-- 8 -->
+<section class="lamina">
+  <div class="seccion">Oportunidades para Mercadeo</div>
+  <h2>Cinco acciones que salen de los datos</h2>
+  <div class="rejilla g2" style="gap:18px 30px">
+    <div class="tarjeta"><h3>1 · Atacar las fallas tempranas</h3><p>Cambio rápido en los primeros días y vigilar qué productos concentran quejas antes de promocionarlos.</p></div>
+    <div class="tarjeta"><h3>2 · Dar confianza en computadores</h3><p>Guías comparativas, fichas claras, garantía visible y asesoría antes de comprar.</p></div>
+    <div class="tarjeta"><h3>3 · Reforzar servicio en nov–dic</h3><p>Capacidad de atención y cambios de regalos planeados antes de Black Friday.</p></div>
+    <div class="tarjeta"><h3>4 · Medir promociones en la fuente</h3><p>Códigos de campaña en ventas y encuestas, y redes sociales por sus API oficiales.</p></div>
+  </div>
+  <div class="destacado" style="margin-top:20px"><b>5 · Recuperar clientes:</b> más de 230 reseñas de 3 estrellas o con quejas escondidas en calificaciones altas. El chatbot las filtra por mes, tema y categoría.</div>
+  <div class="notas">Las siete oportunidades completas están en docs/resultados/hallazgos.md. Aquí van las cinco más accionables.</div>
+</section>
+
+<!-- 9 -->
+<section class="lamina">
+  <div class="seccion">Calidad</div>
+  <h2>¿Cómo sé que funciona? Lo medí</h2>
+  <div class="rejilla g2">
+    <div>
+      <h3>Sentimiento frente a las estrellas (3.000 reseñas)</h3>
+      <table>
+        <tr><th>Método</th><th class="num">Acierto</th><th class="num">F1 macro</th></tr>
+        <tr><td><b>LLM local (qwen2.5 7B)</b></td><td class="num"><b>87,0%</b></td><td class="num"><b>66,2%</b></td></tr>
+        <tr><td>pysentimiento (especializado)</td><td class="num">84,0%</td><td class="num">62,9%</td></tr>
+      </table>
+      <ul class="puntos" style="margin-top:18px">
+        <li>Detecta 491 de 500 reseñas de 1–2 estrellas</li>
+        <li>Un “3 estrellas” es casi siempre una queja (144 de 209)</li>
+        <li>91 quejas escondidas en reseñas de 4–5 estrellas</li>
+      </ul>
+    </div>
+    <div class="rejilla" style="gap:16px">
+      <div class="tarjeta"><div class="cifra">6 / 6</div><div class="etiqueta">preguntas del enunciado respondidas con citas en la evaluación automática</div></div>
+      <div class="tarjeta"><div class="cifra azul">89</div><div class="etiqueta">pruebas automáticas, incluidas fallas: Ollama caído, base caída, JSON inválido</div></div>
+      <div class="tarjeta"><div class="cifra azul">25 / 25</div><div class="etiqueta">funcionalidades verificadas de punta a punta, con evidencia registrada</div></div>
+    </div>
+  </div>
+  <div class="notas">El LLM gana por poco en sentimiento, pero además extrae temas y promociones en la misma lectura: por eso es el que alimenta al chatbot. El F1 macro es bajo por la clase neutra, que es pequeña y ambigua.</div>
+</section>
+
+<!-- 10 -->
+<section class="lamina">
+  <div class="seccion">Ejecución</div>
+  <h2>Local por diseño, nube como opción</h2>
+  <table>
+    <tr><th></th><th>Local (principal)</th><th>Demo en línea</th></tr>
+    <tr><td><b>Chatbot</b></td><td>Ollama · qwen2.5 7B</td><td>Claude Sonnet 5.5</td></tr>
+    <tr><td><b>Embeddings</b></td><td>Ollama · bge-m3</td><td>Hugging Face · bge-m3 (mismos vectores)</td></tr>
+    <tr><td><b>Base de datos</b></td><td>PostgreSQL + pgvector en Docker</td><td>Supabase (copia de la local)</td></tr>
+    <tr><td><b>Costo por pregunta</b></td><td>$0</td><td>centavos de dólar</td></tr>
+    <tr><td><b>Tiempo de respuesta</b></td><td>≈ 1 min en CPU</td><td>≈ 14 s</td></tr>
+  </table>
+  <ul class="puntos" style="margin-top:24px">
+    <li><code>docker compose up</code> levanta base, Ollama y app. Probado desde cero.</li>
+    <li>Registro de uso sin datos personales: qué se pregunta, con qué modelo y cuánto tarda.</li>
+  </ul>
+  <div class="notas">Punto clave: la nube no reemplaza la solución local que pide el enunciado; es una demo para que cualquiera la pruebe sin instalar nada. Los vectores de Hugging Face y de Ollama coinciden (similitud 1,0), por eso la base se copia tal cual.</div>
+</section>
+
+<!-- 11 -->
+<section class="lamina">
+  <div class="seccion">Limitaciones</div>
+  <h2>Lo que esta solución todavía no puede decir</h2>
+  <ul class="puntos">
+    <li><b>Datos sustitutos:</b> reseñas de Amazon en Estados Unidos y en inglés. El método se traslada; las cifras ilustran.</li>
+    <li><b>Promociones:</b> sin códigos de campaña ni redes sociales no se puede atribuir interacción a una promoción.</li>
+    <li><b>CPU:</b> analizar las 3.000 reseñas tomó una noche, y cada respuesta local tarda alrededor de un minuto. Con GPU, segundos.</li>
+    <li><b>Temas amplios:</b> “funcionamiento” agrupa fallas distintas; las citas permiten bajar al detalle.</li>
+    <li><b>Muestra fija:</b> 500 reseñas por mes, así que el volumen no mide interés. Para eso se usan los votos útiles.</li>
+  </ul>
+  <div class="notas">Decir las limitaciones antes de que las pregunten genera confianza. Todas están en el README.</div>
+</section>
+
+<!-- 12 -->
+<section class="lamina">
+  <div class="seccion">Cómo se construyó</div>
+  <h2>Yo diseñé, decidí y verifiqué; agentes de IA programaron</h2>
+  <div class="rejilla g3">
+    <div class="tarjeta"><h3>1 · Diseño</h3><p>Arquitectura, fuentes, decisiones y criterios de aceptación, discutidos y cerrados antes de escribir código.</p></div>
+    <div class="tarjeta"><h3>2 · Construcción</h3><p><b>Claude Fable 5.2</b> construyó el núcleo; <b>Claude Opus 5.5</b>, la interfaz, Docker, la nube y la verificación.</p></div>
+    <div class="tarjeta"><h3>3 · Control</h3><p>25 funcionalidades verificables. Ninguna se dio por hecha sin una prueba de punta a punta registrada.</p></div>
+  </div>
+  <div class="rejilla g4" style="margin-top:22px">
+    <div class="tarjeta"><div class="cifra">≈ 20 h</div><div class="etiqueta">de mi tiempo en 4 días: diseño, decisiones, revisión y despliegue</div></div>
+    <div class="tarjeta"><div class="cifra">≈ USD 500</div><div class="etiqueta">valor de ese tiempo, a USD 25 por hora</div></div>
+    <div class="tarjeta"><div class="cifra azul">≈ USD 53</div><div class="etiqueta">costo equivalente en la API de los agentes (Fable USD 22,64)</div></div>
+    <div class="tarjeta"><div class="cifra azul">$0</div><div class="etiqueta">por token para analizar y responder en local con Ollama</div></div>
+  </div>
+  <div class="notas">Encuadre para un cargo de Analista de IA: el valor está en saber especificar, delegar a agentes y verificar con evidencia. <b>Mi tiempo:</b> unas 14 h activas medidas en las sesiones de Claude Code (entre el 18 y el 21 de diciembre), más unas 6 h fuera de ellas (cuentas, nube, preparación de la sustentación). La tarifa de USD 25/h es un supuesto. Proyecto completo: unos USD 550 en cuatro días. El costo de los agentes es el equivalente a precios de lista de la API (docs/resultados/costo_construccion.md); todo está trazable en docs/.</div>
+</section>
+
+<!-- 13 -->
+<section class="lamina portada">
+  <div class="seccion">Próximos pasos</div>
+  <h1>De prueba de concepto a herramienta de Mercadeo</h1>
+  <ul class="puntos" style="margin-top:28px">
+    <li style="color:#e8edf2">Conectar los datos reales de la empresa y las redes sociales por API oficial</li>
+    <li style="color:#e8edf2">Medir promociones con códigos de campaña</li>
+    <li style="color:#e8edf2">Alertas cuando suban las quejas de un producto o categoría</li>
+    <li style="color:#e8edf2">GPU o modelo en la nube para respuestas en segundos</li>
+  </ul>
+  <div class="pie"><span>Repositorio: github.com/leonidasf300/LeonTestAlkomprar</span><span>Demo: aicomprar-percepcion.streamlit.app</span></div>
+  <div class="notas">Cerrar con la idea central y abrir preguntas.</div>
+</section>
+
+</div>
+<div id="notas"></div>
+<div id="ayuda">← → navegar · F pantalla completa · N notas</div>
+<script>
+  const laminas = [...document.querySelectorAll(".lamina")];
+  const notas = document.getElementById("notas");
+  const progreso = document.getElementById("progreso");
+  let actual = 0;
+
+  function numerar() {
+    laminas.forEach((l, i) => {
+      if (l.classList.contains("portada") && i === 0) return;
+      let pie = l.querySelector(".pie");
+      if (!pie) { pie = document.createElement("div"); pie.className = "pie"; l.appendChild(pie);
+        pie.innerHTML = "<span>AI Comprar SAS · Percepción de clientes</span><span></span>"; }
+      const n = pie.lastElementChild;
+      if (!l.classList.contains("portada")) n.textContent = (i + 1) + " / " + laminas.length;
+    });
+  }
+
+  function mostrar(i) {
+    actual = Math.max(0, Math.min(laminas.length - 1, i));
+    if (actual > 0) document.getElementById("ayuda").classList.add("oculta");
+    laminas.forEach((l, k) => l.classList.toggle("activa", k === actual));
+    const n = laminas[actual].querySelector(".notas");
+    notas.innerHTML = "<b>Notas · " + (actual + 1) + "/" + laminas.length + "</b><br>" + (n ? n.innerHTML : "");
+    progreso.style.width = ((actual + 1) / laminas.length * 100) + "%";
+    history.replaceState(null, "", "#" + (actual + 1));
+  }
+
+  function ajustar() {
+    const esc = Math.min(innerWidth / 1280, innerHeight / 720);
+    document.getElementById("escenario").style.transform = "translate(-50%, -50%) scale(" + esc + ")";
+  }
+
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); mostrar(actual + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); mostrar(actual - 1); }
+    else if (e.key === "Home") mostrar(0);
+    else if (e.key === "End") mostrar(laminas.length - 1);
+    else if (e.key === "n" || e.key === "N") notas.classList.toggle("visible");
+    else if (e.key === "f" || e.key === "F") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  addEventListener("click", e => { if (!notas.contains(e.target)) mostrar(actual + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+  addEventListener("resize", ajustar);
+
+  numerar(); ajustar();
+  mostrar((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>

@@ -305,3 +305,8 @@ uv run python scripts/completar_enriquecimiento.py
 - The chat selector now mixes providers: installed Ollama chat models plus `claude-sonnet-5-5` when `ANTHROPIC_API_KEY` is set. The provider follows the model name (`proveedores.proveedor_de`), so a local session can switch between qwen and Claude; in the cloud only Claude is listed because Ollama does not answer.
 - Verified with AppTest on the real local app (local DB, Ollama embeddings): the mes 5 question with claude-sonnet-5-5 took 13.8 s, with qwen2.5:7b 61.9 s, with 0 exceptions and the right model in the caption. Suite: 89 passed.
 - Process files moved out of the root: `features.json`, `progreso.md` and the master prompt now live in `docs/proceso/`; links updated (CLAUDE.md, PLAN.md, README, criterios). `PLAN.md` stays at the root because `decisiones.md` links to it.
+
+## Presentation for the in-person review
+- `docs/presentacion/index.html`: one self-contained HTML file (no external assets, works offline), 13 slides in Spanish with speaker notes (N), fullscreen (F) and arrow-key navigation. Figures come from hallazgos.md, comparacion_sentimiento.md and costo_construccion.md. The build slide includes the user's time: about 14 h active, measured from message timestamps in the Claude Code sessions (2026-12-18 to 2026-12-21), plus about 6 h outside them, valued at an assumed USD 25/h.
+- Sidebar button "Ver presentación" points to `PRESENTACION_URL` (default: the repo's GitHub Pages URL, live once the repo is public and Pages is enabled from `main` /docs).
+- Checked every slide in Chrome at 1523x784. Suite: 89 passed.
