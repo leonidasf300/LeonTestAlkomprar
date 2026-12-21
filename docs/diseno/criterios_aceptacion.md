@@ -1,6 +1,6 @@
 # Acceptance criteria — "Earth ≈ 365"
 
-The proof of concept is **done** when every entry in [`features.json`](../../features.json) is `"passes": true`. Each one needs evidence logged in `progreso.md`: the command that verifies it and an excerpt of its output.
+The proof of concept is **done** when every entry in [`features.json`](../proceso/features.json) is `"passes": true`. Each one needs evidence logged in `docs/proceso/progreso.md`: the command that verifies it and an excerpt of its output.
 
 ## Main criterion: the 6 assignment questions
 

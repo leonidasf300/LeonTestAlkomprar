@@ -7,7 +7,6 @@ data
 logs
 entregables
 docs
-prompts
 tests
 **/__pycache__
 .pytest_cache

@@ -136,7 +136,7 @@ uv run python scripts/completar_enriquecimiento.py  # corrida nocturna: enriquec
 Todos los pasos son reanudables: si se interrumpen, al relanzarlos continúan donde quedaron sin duplicar.
 
 En la barra lateral de la interfaz:
-- **Modelo del chat:** lista los modelos de chat instalados en Ollama (`ollama pull <modelo>` para agregar otros). Cambia solo el modelo que responde en la sesión; el análisis guardado y los embeddings no cambian. Cada respuesta indica qué modelo la escribió.
+- **Modelo del chat:** cambia entre los modelos de Ollama instalados (`ollama pull <modelo>` para agregar otros) y Claude Sonnet si `ANTHROPIC_API_KEY` está definida en `.env`; el proveedor se elige según el modelo. Cambia solo quién responde en la sesión: el análisis guardado y los embeddings no cambian. Cada respuesta indica qué modelo la escribió. Con la pregunta del mes 5, Claude responde en unos 14 s y qwen2.5 en CPU en cerca de un minuto.
 - **Modo voz:** muestra un botón para dictar la pregunta y lee las respuestas en voz alta, con botón para detener.
 
 ## Ejecución con Docker
@@ -225,9 +225,9 @@ data/                 datos crudos y procesados (no se suben a git)
 
 ## Cómo se construyó
 
-El diseño se discutió y se cerró en [docs/diseno/](docs/diseno/). La construcción se hizo con Claude Code en dos fases, con una lista de funcionalidades verificables ([features.json](features.json)) y una bitácora con la evidencia de cada una ([progreso.md](progreso.md)):
+El diseño se discutió y se cerró en [docs/diseno/](docs/diseno/). La construcción se hizo con Claude Code en dos fases, con una lista de funcionalidades verificables ([features.json](docs/proceso/features.json)) y una bitácora con la evidencia de cada una ([progreso.md](docs/proceso/progreso.md)):
 
-1. **Claude Fable 5.2** construyó el núcleo (datos, enriquecimiento, búsqueda, chatbot y evaluación) a partir de un [prompt maestro](prompts/prompt_maestro.md).
+1. **Claude Fable 5.2** construyó el núcleo (datos, enriquecimiento, búsqueda, chatbot y evaluación) a partir de un [prompt maestro](docs/proceso/prompt_maestro.md).
 2. **Claude Opus 5.5** construyó el resto (interfaz, tendencias, proveedores de nube, Docker, export, documentación), luego la voz, el selector de modelo, el registro de uso y el despliegue en la nube, y verificó el conjunto.
 
 El costo de construcción está en [docs/resultados/costo_construccion.md](docs/resultados/costo_construccion.md). Plan de trabajo en [PLAN.md](PLAN.md).
