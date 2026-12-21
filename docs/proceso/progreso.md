@@ -300,3 +300,8 @@ uv run python scripts/completar_enriquecimiento.py
 
 - `uv run python scripts/completar_enriquecimiento.py` (log `logs/completar_noche.out`) finished with exit 0 and `Pendientes por enriquecer: 0`: 3,000 reviews and 170 news enriched, comparison n=3,000 (LLM 87.0 % / F1 66.2 %, pysentimiento 84.0 % / 62.9 %), evaluation `6 de 6 preguntas pasan`, export of 3,170 rows, figures regenerated.
 - `docs/resultados/hallazgos.md` rewritten on the full base. Changes vs the 600 sample: price complaints fall less (27.2 % → 24.9 %, not by half); every category now passes the ranking threshold (season 1: TV y video 75 %; season 2: Cámaras y seguridad 76 %); Computadores y tablets is below average (64 % / 60 %) rather than the worst; Celulares y wearables is the weakest in season 1 (49 %); 9 of 3,000 reviews mention a promotion.
+
+## Model switch across providers and repo tidy-up
+- The chat selector now mixes providers: installed Ollama chat models plus `claude-sonnet-5-5` when `ANTHROPIC_API_KEY` is set. The provider follows the model name (`proveedores.proveedor_de`), so a local session can switch between qwen and Claude; in the cloud only Claude is listed because Ollama does not answer.
+- Verified with AppTest on the real local app (local DB, Ollama embeddings): the mes 5 question with claude-sonnet-5-5 took 13.8 s, with qwen2.5:7b 61.9 s, with 0 exceptions and the right model in the caption. Suite: 89 passed.
+- Process files moved out of the root: `features.json`, `progreso.md` and the master prompt now live in `docs/proceso/`; links updated (CLAUDE.md, PLAN.md, README, criterios). `PLAN.md` stays at the root because `decisiones.md` links to it.

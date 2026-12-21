@@ -67,16 +67,21 @@ def registrar_uso(pregunta: str, respuesta: Respuesta | None, modelo: str, durac
 
 @st.cache_data(ttl=60, show_spinner=False)
 def modelos_disponibles() -> list[str]:
-    """Models offered in the sidebar: the configured one first, then the other chat models installed in Ollama."""
-    if cfg.llm_provider != "ollama":
-        return [cfg.llm_model]
-    return [cfg.llm_model] + [m for m in proveedores.modelos_ollama(cfg) if m != cfg.llm_model]
+    """Models offered in the sidebar: the configured one first, then local Ollama models and Claude."""
+    return proveedores.modelos_chat(cfg)
+
+
+def etiqueta_modelo(modelo: str) -> str:
+    return f"{modelo} · " + ("Claude (nube)" if proveedores.proveedor_de(modelo) == "anthropic" else "Ollama (local)")
 
 
 def config_chat():
-    """Settings for the chat: the configured ones with the model chosen in the sidebar (enrichment is unaffected)."""
+    """Settings for the chat with the model chosen in the sidebar; its provider follows the model name.
+    Enrichment and embeddings are unaffected."""
     modelo = st.session_state.get("modelo_chat") or cfg.llm_model
-    return cfg if modelo == cfg.llm_model else replace(cfg, llm_model=modelo)
+    if modelo == cfg.llm_model:
+        return cfg
+    return replace(cfg, llm_provider=proveedores.proveedor_de(modelo), llm_model=modelo)
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -232,10 +237,11 @@ st.caption("Reseñas reales de clientes de electrónica (Amazon Reviews 2023, ju
 
 with st.sidebar:
     st.markdown("### Configuración")
-    st.selectbox("🧠 Modelo del chat", modelos_disponibles(), key="modelo_chat",
-                 help="Modelo que responde las preguntas en esta sesión. Con Ollama se listan los modelos "
-                      "instalados (descargue otros con `ollama pull`). No cambia el análisis guardado ni los "
-                      "embeddings; las respuestas validadas en la evaluación usan el modelo configurado.")
+    st.selectbox("🧠 Modelo del chat", modelos_disponibles(), key="modelo_chat", format_func=etiqueta_modelo,
+                 help="Modelo que responde las preguntas en esta sesión. Se listan los modelos de Ollama "
+                      "instalados (descargue otros con `ollama pull`) y Claude si hay ANTHROPIC_API_KEY. "
+                      "No cambia el análisis guardado ni los embeddings; las respuestas validadas en la "
+                      "evaluación usan el modelo configurado.")
     st.markdown(f"- LLM por defecto: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
                 f"- Embeddings: `{cfg.embeddings_provider}` · `{cfg.embeddings_model}`\n"
                 f"- Ventana: {cfg.descripcion_ventana()}")

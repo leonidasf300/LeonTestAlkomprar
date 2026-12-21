@@ -116,6 +116,7 @@ def generar_json(llm: LLM, sistema: str, usuario: str, modelo: type[T], *, max_t
 
 # --- cloud providers (section 8 of arquitectura.md) ------------------------------------------
 MODELO_ANTHROPIC_POR_DEFECTO = "claude-opus-5-5"
+MODELO_CLAUDE_CHAT = "claude-sonnet-5-5"   # offered in the chat selector when ANTHROPIC_API_KEY is set
 MARGEN_RAZONAMIENTO = 4096   # adaptive thinking shares max_tokens with the visible answer
 
 
@@ -218,6 +219,21 @@ def modelos_ollama(cfg: Config | None = None) -> list[str]:
         return []
     embeddings = cfg.embeddings_model.split(":")[0]
     return sorted(n for n in nombres if not (n.split(":")[0] == embeddings or "embed" in n))
+
+
+def proveedor_de(modelo: str) -> str:
+    """LLM provider that serves a model name: Claude models go to Anthropic, the rest to Ollama."""
+    return "anthropic" if modelo.startswith("claude") else "ollama"
+
+
+def modelos_chat(cfg: Config | None = None) -> list[str]:
+    """Models that can answer the chat: the configured one, the Ollama chat models that answer right now
+    and Claude when there is an API key. No duplicates, configured model first."""
+    cfg = cfg or get_config()
+    opciones = [cfg.llm_model] + modelos_ollama(cfg)
+    if cfg.anthropic_api_key:
+        opciones.append(cfg.llm_model if cfg.llm_provider == "anthropic" else MODELO_CLAUDE_CHAT)
+    return list(dict.fromkeys(opciones))
 
 
 def crear_embeddings(cfg: Config | None = None) -> Embeddings:

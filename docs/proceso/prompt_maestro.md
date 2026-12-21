@@ -33,12 +33,12 @@ The full system above is the destination; **you build the core, the hardest part
 
 ## Already decided (read before starting)
 - [CLAUDE.md](../CLAUDE.md): working rules.
-- [docs/diseno/arquitectura.md](../docs/diseno/arquitectura.md): the specification (in Spanish).
-- [docs/diseno/criterios_aceptacion.md](../docs/diseno/criterios_aceptacion.md) and [features.json](../features.json): the definition of done.
-- [docs/diseno/alineacion_enunciado.md](../docs/diseno/alineacion_enunciado.md) and [docs/contexto/prueba_tecnica/enunciado.md](../docs/contexto/prueba_tecnica/enunciado.md): what this is all for (in Spanish).
+- [docs/diseno/arquitectura.md](../diseno/arquitectura.md): the specification (in Spanish).
+- [docs/diseno/criterios_aceptacion.md](../diseno/criterios_aceptacion.md) and [features.json](features.json): the definition of done.
+- [docs/diseno/alineacion_enunciado.md](../diseno/alineacion_enunciado.md) and [docs/contexto/prueba_tecnica/enunciado.md](../docs/contexto/prueba_tecnica/enunciado.md): what this is all for (in Spanish).
 - [docs/investigacion/datasets.md](../docs/investigacion/datasets.md): what the data looks like. The scripts in [scripts/exploracion/](../scripts/exploracion/) show how to read it.
 
-The decisions in [docs/diseno/decisiones.md](../docs/diseno/decisiones.md) are not reopened.
+The decisions in [docs/diseno/decisiones.md](../diseno/decisiones.md) are not reopened.
 
 ## What you cannot see from the repo
 - **Machine:** Windows 11, 8-core Ryzen 9, 47 GB RAM, **no NVIDIA GPU**, so the LLM runs on CPU and is slow. Docker Desktop and `uv` are installed; Python 3.12 is available through `uv`.
