@@ -226,7 +226,9 @@ def pestana_tendencias() -> None:
 # --- page --------------------------------------------------------------------------------
 st.title(f"💬 {cfg.empresa_nombre} · Percepción de clientes")
 st.caption("Reseñas reales de clientes de electrónica (Amazon Reviews 2023, julio–diciembre de 2022) y noticias "
-           "del sector, analizadas con un LLM local. Cada respuesta cita fecha, fuente y extracto.")
+           "del sector, analizadas con un LLM local (qwen2.5) y consultadas con "
+           f"{'Claude' if cfg.llm_provider == 'anthropic' else 'el mismo modelo local'}. "
+           "Cada respuesta cita fecha, fuente y extracto.")
 
 with st.sidebar:
     st.markdown("### Configuración")
