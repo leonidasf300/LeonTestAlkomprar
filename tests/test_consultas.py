@@ -23,13 +23,12 @@ def test_registrar_consulta_guarda_la_fila(conn):
 
 
 def test_registro_sin_base_no_falla(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", "postgresql://nadie:nada@localhost:1/nada")
+    from dataclasses import replace
+
     from aicomprar.config import get_config
-    get_config.cache_clear()
-    try:
-        assert db.registrar_consulta(sesion="x", pregunta="hola") is False
-    finally:
-        get_config.cache_clear()
+    caida = replace(get_config(), database_url="postgresql://nadie:nada@localhost:1/nada")
+    monkeypatch.setattr(db, "get_config", lambda: caida)   # leaves the shared cached config untouched
+    assert db.registrar_consulta(sesion="x", pregunta="hola") is False
 
 
 def test_la_interfaz_registra_cada_pregunta(monkeypatch):
