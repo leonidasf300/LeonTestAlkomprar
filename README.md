@@ -4,6 +4,8 @@ Prueba técnica para el cargo de Analista de IA. La solución recolecta opinione
 
 *AI Comprar SAS* es una empresa ficticia: los datos son reseñas reales de productos de electrónica en Amazon (julio–diciembre de 2022) y noticias reales de Colombia sobre campañas y promociones. Ver [Limitaciones](#limitaciones).
 
+**Demo en línea:** https://aicomprar-percepcion.streamlit.app (misma base analizada; en la nube responde Claude Sonnet, ver [Despliegue en la nube](#despliegue-en-la-nube)). La solución principal corre en local con Ollama, como pide el enunciado.
+
 ## Qué hace
 
 | Paso | Cómo | Dónde |
@@ -12,7 +14,8 @@ Prueba técnica para el cargo de Analista de IA. La solución recolecta opinione
 | **Enriquecer** | Un LLM local (`qwen2.5:7b` en Ollama) extrae sentimiento, temas, promoción mencionada y resumen, con JSON validado, reintentos y registro de fallos. El sentimiento se compara con pysentimiento y con las estrellas | `aicomprar/enriquecimiento.py`, `aicomprar/sentimiento.py` |
 | **Guardar** | PostgreSQL + pgvector: base relacional para las estadísticas y base vectorial (`bge-m3`) para la búsqueda semántica | `sql/schema.sql`, `aicomprar/db.py` |
 | **Responder** | Flujo fijo (no un agente libre): 1) el LLM extrae filtros e intención de la pregunta; 2) el código ejecuta consultas SQL fijas por intención y una búsqueda vectorial con esos filtros; 3) el LLM redacta solo con esos datos y el código garantiza las cifras clave y las citas | `aicomprar/chatbot/` |
-| **Mostrar** | Streamlit: chat con citas desplegables y panel de tendencias | `aicomprar/ui.py` |
+| **Mostrar** | Streamlit: chat con citas desplegables, panel de tendencias, selector de modelo y modo voz opcional (dictar la pregunta y escuchar la respuesta) | `aicomprar/ui.py`, `aicomprar/voz.py` |
+| **Medir el uso** | Cada pregunta del chat queda registrada (sin datos personales) con modelo, duración y resultado | tabla `consultas`, `python -m aicomprar consultas` |
 | **Evaluar** | Un script hace al chatbot las 6 preguntas del enunciado, calcula la respuesta correcta con SQL independiente y reporta PASA/FALLA | `aicomprar/eval.py` |
 
 Gracias al paso 2, el chatbot responde preguntas de agregación ("¿cuáles fueron las **principales** quejas del mes 5?", "¿qué promociones generaron **mayor** interacción?"), que un RAG simple no puede responder bien.
@@ -21,13 +24,13 @@ Gracias al paso 2, el chatbot responde preguntas de agregación ("¿cuáles fuer
 
 | Requisito del enunciado | Estado | Dónde |
 |---|---|---|
-| Código fuente en Python | ✅ | `aicomprar/`, `scripts/`, `tests/` (77 pruebas) |
+| Código fuente en Python | ✅ | `aicomprar/`, `scripts/`, `tests/` (87 pruebas) |
 | Base de información con fecha, fuente y contenido | ✅ | [entregables/base_procesada.csv](entregables/base_procesada.csv): 3.170 registros con sus etiquetas |
-| Chatbot funcional local | ✅ | `uv run streamlit run aicomprar/ui.py`, con Ollama en el equipo |
+| Chatbot funcional local | ✅ | `uv run streamlit run aicomprar/ui.py`, con Ollama en el equipo; además, demo en línea |
 | Docker (contenerización) | ✅ | [Dockerfile](Dockerfile) y [docker-compose.yml](docker-compose.yml): base de datos, Ollama y app |
 | README con instalación, configuración, ejecución, requisitos, dependencias y limitaciones | ✅ | Este documento |
 | Resultados: hallazgos, tendencias y oportunidades | ✅ | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) |
-| Las 6 preguntas de ejemplo | ✅ 6 de 6 | Evaluación automática: [evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
+| Las 6 preguntas de ejemplo | ✅ 6 de 6 | Evaluación automática sobre la base completa: [evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
 | Dos temporadas (meses 1–3 y 4–6) | ✅ | Julio–septiembre y octubre–diciembre de 2022 (Prime Day, Black Friday, Navidad) |
 | Recolección y procesamiento de datos | ✅ | Recolector propio de noticias por RSS, ingesta del dataset de reseñas y enriquecimiento con el LLM |
 | Fuentes: redes sociales y anuncios | ⚠️ No incluidas | Requieren API con permisos o scraping con inicio de sesión, contrario a "respetar las condiciones de acceso". Se usaron fuentes web públicas; el diseño admite el canal `red_social` (ver [Limitaciones](#limitaciones)) |
@@ -61,7 +64,7 @@ Las dependencias de Python están fijadas en [pyproject.toml](pyproject.toml) y 
 
 | Paquete | Para qué |
 |---|---|
-| `streamlit` 1.68 | Interfaz: chat y panel de tendencias |
+| `streamlit` 1.68 | Interfaz: chat, panel de tendencias y componente de voz |
 | `psycopg[binary]` 3.2 | Conexión a PostgreSQL + pgvector |
 | `httpx` 0.28 | Llamadas a Ollama, a Hugging Face y al RSS de noticias |
 | `pydantic` 2.10 | Validación del JSON que devuelve el LLM |
@@ -71,7 +74,9 @@ Las dependencias de Python están fijadas en [pyproject.toml](pyproject.toml) y 
 | `pysentimiento` 0.7 (grupo `sentimiento`) | Comparación de métodos de sentimiento; instala PyTorch (CPU) y no va en la imagen de Docker |
 | `pytest` 8.3 (grupo `dev`) | Pruebas |
 
-Servicios externos al código: PostgreSQL 16 con pgvector (imagen `pgvector/pgvector:pg16`) y Ollama.
+Servicios externos al código: PostgreSQL 16 con pgvector (imagen `pgvector/pgvector:pg16`) y Ollama. El modo voz usa la Web Speech API del navegador (Chrome o Edge): el dictado necesita internet y la lectura usa las voces del equipo; no requiere paquetes adicionales.
+
+La nube usa un archivo aparte, [nube/requirements.txt](nube/requirements.txt), con los mismos paquetes salvo pysentimiento y PyTorch.
 
 ### Datos de entrada
 
@@ -110,7 +115,7 @@ uv sync                                       # dependencias (incluye pysentimie
 ollama pull qwen2.5:7b && ollama pull bge-m3
 
 uv run python -m aicomprar ingestar           # 3.000 reseñas (500 por mes) y las noticias; idempotente
-uv run python -m aicomprar enriquecer --por-mes 100   # 600 reseñas + noticias con el LLM (~1,5 h en CPU)
+uv run python -m aicomprar enriquecer --por-mes 100   # muestra de 600 reseñas + noticias (~1,5 h en CPU); --por-mes 0 = todas (~7 h)
 uv run python -m aicomprar indexar            # embeddings faltantes
 uv run python -m aicomprar estado             # conteos por fuente y mes
 
@@ -124,10 +129,15 @@ uv run python -m aicomprar preguntar "¿Cuáles fueron las principales quejas de
 uv run python -m aicomprar buscar "la batería dura muy poco" --temporada 2 --sentimiento negativo
 uv run python -m aicomprar comparar-sentimiento   # LLM vs pysentimiento contra las estrellas
 uv run python -m aicomprar exportar               # entregables/base_procesada.csv
+uv run python -m aicomprar consultas              # uso del chat: preguntas por día y las últimas preguntas
 uv run python scripts/completar_enriquecimiento.py  # corrida nocturna: enriquece toda la base y regenera los resultados
 ```
 
 Todos los pasos son reanudables: si se interrumpen, al relanzarlos continúan donde quedaron sin duplicar.
+
+En la barra lateral de la interfaz:
+- **Modelo del chat:** lista los modelos de chat instalados en Ollama (`ollama pull <modelo>` para agregar otros). Cambia solo el modelo que responde en la sesión; el análisis guardado y los embeddings no cambian. Cada respuesta indica qué modelo la escribió.
+- **Modo voz:** muestra un botón para dictar la pregunta y lee las respuestas en voz alta, con botón para detener.
 
 ## Ejecución con Docker
 
@@ -138,6 +148,21 @@ docker compose exec app python -m aicomprar preparar --muestra-por-mes 5 --enriq
 ```
 
 La app queda en http://localhost:8501. El servicio `ollama-init` descarga los modelos la primera vez (unos 6 GB) en el volumen `ollama_models`. Para reutilizar una carpeta de modelos que ya existe, defina `OLLAMA_MODELS_DIR` (por ejemplo `OLLAMA_MODELS_DIR=D:/ollama/models`); los modelos que ya están no se vuelven a descargar, así que la carpeta solo se lee. La imagen de la app no incluye PyTorch: la comparación de sentimiento es un análisis que se ejecuta en el host.
+
+## Despliegue en la nube
+
+El enunciado no exige nube; se publicó una demo para que se pueda probar sin instalar nada. Es el mismo código, configurado con variables:
+
+| Pieza | Local | Nube |
+|---|---|---|
+| Interfaz | Streamlit en el equipo | Streamlit Community Cloud, archivo principal `nube/streamlit_app.py` |
+| Base | Postgres + pgvector en Docker | Supabase (Postgres + pgvector) |
+| LLM del chat | Ollama `qwen2.5:7b` (40–110 s por respuesta) | Claude Sonnet 5.5 (`LLM_PROVIDER=anthropic`, unos 15 s) |
+| Embeddings | Ollama `bge-m3` | `bge-m3` en Hugging Face (`EMBEDDINGS_PROVIDER=hf`); mismos vectores |
+
+El análisis de las reseñas (sentimiento, temas, promociones) se hizo en local con Ollama y se copió tal cual: `uv run python scripts/copiar_a_nube.py` copia registros, enriquecimiento y embeddings, verifica los conteos y nunca toca el registro de uso. Ollama no puede correr en el plan gratuito de Streamlit (alrededor de 1 GB de RAM), por eso en la nube responde Claude.
+
+Pasos: crear el proyecto en Supabase y activar la extensión `vector`; correr el script de copia con `DATABASE_URL_NUBE` (o con `secretos_nube.toml`, ignorado por git); crear la app en Streamlit Community Cloud (rama `main`, archivo `nube/streamlit_app.py`, Python 3.12) y pegar en *Secrets* las variables `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `EMBEDDINGS_PROVIDER`, `HF_TOKEN` y `DATABASE_URL`. El gasto de la API de Claude se limita con un workspace propio con tope mensual en la consola de Anthropic.
 
 ## Evaluación
 
@@ -155,6 +180,7 @@ El script hace al chatbot las 6 preguntas del enunciado, calcula la verdad con c
 | Código | `aicomprar/`, `scripts/`, `sql/`, `tests/` |
 | Base procesada (fecha, fuente, contenido y etiquetas) | [entregables/base_procesada.csv](entregables/base_procesada.csv) |
 | Chatbot local | `uv run streamlit run aicomprar/ui.py` o `docker compose up` |
+| Demo en línea | https://aicomprar-percepcion.streamlit.app |
 | Dockerfile y compose | [Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml) |
 | Resumen de hallazgos | [docs/resultados/hallazgos.md](docs/resultados/hallazgos.md) |
 | Evaluación de las 6 preguntas | [docs/resultados/evaluacion_6_preguntas.md](docs/resultados/evaluacion_6_preguntas.md) |
@@ -171,6 +197,7 @@ El script hace al chatbot las 6 preguntas del enunciado, calcula la verdad con c
 - **Noticias como contexto.** Las noticias del sector (Google News RSS, solo título, medio, fecha y enlace) muestran qué campañas hubo; no son opiniones de clientes ni tienen métricas de interacción. Algunos resultados del RSS no son pertinentes; no reciben etiqueta de promoción y no afectan los rankings.
 - **Interacción.** La única métrica de interacción del dataset son los votos de utilidad (`helpful_vote`) de las reseñas; muy pocas reseñas mencionan promociones, así que la pregunta sobre promociones se apoya sobre todo en las noticias y la respuesta lo advierte.
 - **Precisión del LLM local.** Un modelo de 7B puede interpretar de más o mezclar temas en la redacción. Por eso las cifras clave salen de SQL y el código las garantiza en la respuesta; la evaluación comprueba cifras, temas y citas, pero no detecta afirmaciones adicionales erróneas en la prosa.
+- **Demo en línea.** En la nube responde Claude Sonnet y no el LLM local; las cifras salen de la misma base y del mismo SQL, pero la redacción puede variar. La evaluación de las 6 preguntas se hizo con el modelo local. El dictado por voz envía el audio al servicio de reconocimiento del navegador.
 - **Licencia y cita del dataset.** Amazon Reviews 2023 se publica para investigación. Cita: Hou, Y., Li, J., He, Z., Yan, A., Chen, X., & McAuley, J. (2024). *Bridging Language and Items for Retrieval and Recommendation*. arXiv:2403.03952.
 
 ## Estructura
@@ -180,10 +207,12 @@ aicomprar/            paquete principal
   fuentes/            amazon2023 y web_noticias (contrato Registro)
   chatbot/            filtros → estadísticas SQL → búsqueda → respuesta citada
   ui.py               interfaz Streamlit
+  voz.py              modo voz (dictado y lectura en el navegador)
   eval.py             evaluación de las 6 preguntas
 config/               consultas del recolector de noticias
 sql/schema.sql        esquema (Postgres + pgvector)
-scripts/              corrida nocturna, costo de construcción y scripts de exploración
+scripts/              corrida nocturna, copia a la nube, cifras de hallazgos, costo y exploración
+nube/                 punto de entrada y dependencias para Streamlit Community Cloud
 tests/                pruebas (pytest)
 docs/
   contexto/           enunciado de la prueba (solo local, no se publica)
@@ -199,6 +228,6 @@ data/                 datos crudos y procesados (no se suben a git)
 El diseño se discutió y se cerró en [docs/diseno/](docs/diseno/). La construcción se hizo con Claude Code en dos fases, con una lista de funcionalidades verificables ([features.json](features.json)) y una bitácora con la evidencia de cada una ([progreso.md](progreso.md)):
 
 1. **Claude Fable 5.2** construyó el núcleo (datos, enriquecimiento, búsqueda, chatbot y evaluación) a partir de un [prompt maestro](prompts/prompt_maestro.md).
-2. **Claude Opus 5.5** construyó el resto (interfaz, tendencias, proveedores de nube, Docker, export, documentación) y verificó el conjunto.
+2. **Claude Opus 5.5** construyó el resto (interfaz, tendencias, proveedores de nube, Docker, export, documentación), luego la voz, el selector de modelo, el registro de uso y el despliegue en la nube, y verificó el conjunto.
 
 El costo de construcción está en [docs/resultados/costo_construccion.md](docs/resultados/costo_construccion.md). Plan de trabajo en [PLAN.md](PLAN.md).
