@@ -92,7 +92,8 @@ def responder(pregunta: str, *, conn: psycopg.Connection | None = None, llm: LLM
 
     filtros = extraer_filtros(pregunta, llm, cfg)
     periodo = describir_periodo(filtros, cfg)
-    resultado = Respuesta(pregunta=pregunta, texto="", filtros=filtros, periodo=periodo)
+    resultado = Respuesta(pregunta=pregunta, texto="", filtros=filtros, periodo=periodo,
+                          modelo=getattr(llm, "modelo", cfg.llm_model))
     if filtros.fuera_de_ventana:
         resultado.suficiente = False
         resultado.texto = sin_datos(cfg, "la pregunta se refiere a un periodo fuera de la ventana de análisis")

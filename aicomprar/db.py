@@ -5,6 +5,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Any, Iterable, Iterator
 
+import logging
+
 import psycopg
 from psycopg.rows import dict_row
 
@@ -12,6 +14,7 @@ from .config import RAIZ, get_config
 from .errores import BaseDatosError
 from .registro import Registro
 
+log = logging.getLogger(__name__)
 ESQUEMA_SQL = RAIZ / "sql" / "schema.sql"
 COLUMNAS = list(Registro.model_fields)
 
@@ -58,3 +61,33 @@ def guardar_registros(conn: psycopg.Connection, registros: Iterable[Registro]) -
 def vector_sql(vector: list[float]) -> str:
     """pgvector text literal for a Python list."""
     return "[" + ",".join(f"{x:.6f}" for x in vector) + "]"
+
+
+SQL_CONSULTA = """INSERT INTO consultas (sesion, pregunta, modelo, intencion, periodo, citas, suficiente, duracion_s, error)
+    VALUES (%(sesion)s, %(pregunta)s, %(modelo)s, %(intencion)s, %(periodo)s, %(citas)s, %(suficiente)s,
+            %(duracion_s)s, %(error)s)"""
+CAMPOS_CONSULTA = ("sesion", "pregunta", "modelo", "intencion", "periodo", "citas", "suficiente", "duracion_s", "error")
+
+
+def _insertar_consulta(conn: psycopg.Connection, fila: dict) -> None:
+    try:
+        conn.execute(SQL_CONSULTA, fila)
+    except psycopg.errors.UndefinedTable:   # base created before this table existed
+        conn.rollback()
+        aplicar_esquema(conn)
+        conn.execute(SQL_CONSULTA, fila)
+
+
+def registrar_consulta(conn: psycopg.Connection | None = None, **datos: Any) -> bool:
+    """Log one chat question in `consultas`. Never raises: a logging failure must not break the chat."""
+    fila = {c: datos.get(c) for c in CAMPOS_CONSULTA}
+    try:
+        if conn is not None:
+            _insertar_consulta(conn, fila)
+        else:
+            with psycopg.connect(get_config().database_url, connect_timeout=5) as nueva:
+                _insertar_consulta(nueva, fila)
+        return True
+    except Exception:  # noqa: BLE001 - usage logging is best effort
+        log.warning("Could not log the chat question", exc_info=True)
+        return False

@@ -8,11 +8,14 @@ unexpected ones are logged and shown as a generic message, never as a traceback.
 from __future__ import annotations
 
 import logging
+import time
+import uuid
+from dataclasses import replace
 
 import pandas as pd
 import streamlit as st
 
-from aicomprar import db, tendencias
+from aicomprar import db, proveedores, tendencias, voz
 from aicomprar.chatbot import Respuesta, responder
 from aicomprar.config import MESES_ES, get_config
 from aicomprar.errores import ErrorApp
@@ -36,14 +39,44 @@ st.set_page_config(page_title=f"{cfg.empresa_nombre} · Percepción de clientes"
 
 def ejecutar(funcion, *args, **kwargs):
     """Run a call and turn every failure into a message in the UI. Returns None on failure."""
+    st.session_state.ultimo_error = None
     try:
         return funcion(*args, **kwargs)
     except ErrorApp as e:
+        st.session_state.ultimo_error = str(e)
         st.error(str(e))
-    except Exception:  # noqa: BLE001 - last line of defence: log it, show a clean message
+    except Exception as e:  # noqa: BLE001 - last line of defence: log it, show a clean message
         log.exception("Unexpected error in the UI")
+        st.session_state.ultimo_error = f"{type(e).__name__}: {e}"[:500]
         st.error("Ocurrió un error inesperado. Revise los logs de la aplicación e intente de nuevo.")
     return None
+
+
+def registrar_uso(pregunta: str, respuesta: Respuesta | None, modelo: str, duracion_s: float) -> None:
+    """Store the question in the usage log (best effort, never shown to the user)."""
+    if "sesion" not in st.session_state:
+        st.session_state.sesion = uuid.uuid4().hex[:12]
+    filtros = respuesta.filtros if respuesta else None
+    db.registrar_consulta(
+        sesion=st.session_state.sesion, pregunta=pregunta[:2000],
+        modelo=(respuesta.modelo if respuesta and respuesta.modelo else modelo),
+        intencion=getattr(filtros, "intencion", None), periodo=respuesta.periodo if respuesta else None,
+        citas=len(respuesta.citas) if respuesta else None, suficiente=respuesta.suficiente if respuesta else None,
+        duracion_s=round(duracion_s, 1), error=st.session_state.get("ultimo_error"))
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def modelos_disponibles() -> list[str]:
+    """Models offered in the sidebar: the configured one first, then the other chat models installed in Ollama."""
+    if cfg.llm_provider != "ollama":
+        return [cfg.llm_model]
+    return [cfg.llm_model] + [m for m in proveedores.modelos_ollama(cfg) if m != cfg.llm_model]
+
+
+def config_chat():
+    """Settings for the chat: the configured ones with the model chosen in the sidebar (enrichment is unaffected)."""
+    modelo = st.session_state.get("modelo_chat") or cfg.llm_model
+    return cfg if modelo == cfg.llm_model else replace(cfg, llm_model=modelo)
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -79,13 +112,16 @@ def mostrar_citas(r: Respuesta) -> None:
             st.caption(" · ".join(enlaces))
 
 
-def mostrar_respuesta(r: Respuesta) -> None:
+def mostrar_respuesta(r: Respuesta, indice: int, nueva: bool = False) -> None:
     if not r.suficiente:
         st.warning(r.texto)
     else:
         st.markdown(r.texto)
-    if r.periodo:
-        st.caption(f"Periodo analizado: {r.periodo}")
+    detalle = [f"Periodo analizado: {r.periodo}" if r.periodo else "", f"Modelo: {r.modelo}" if r.modelo else ""]
+    if any(detalle):
+        st.caption(" · ".join(d for d in detalle if d))
+    if st.session_state.get("modo_voz"):
+        voz.lector(r.texto, key=f"lector_{indice}", auto=nueva)
     mostrar_citas(r)
 
 
@@ -98,23 +134,29 @@ def pestana_chat() -> None:
             if st.button(p, key=f"ejemplo_{i}", width="stretch"):
                 st.session_state.pendiente = p
 
-    for pregunta, respuesta in st.session_state.historial:
+    dictado = voz.microfono() if st.session_state.get("modo_voz") else None
+
+    for i, (pregunta, respuesta) in enumerate(st.session_state.historial):
         with st.chat_message("user"):
             st.markdown(pregunta)
         if respuesta is not None:
             with st.chat_message("assistant"):
-                mostrar_respuesta(respuesta)
+                mostrar_respuesta(respuesta, i)
 
-    pregunta = st.chat_input("Pregunte sobre la percepción de los clientes…") or st.session_state.pop("pendiente", None)
+    pregunta = (st.chat_input("Pregunte sobre la percepción de los clientes…")
+                or st.session_state.pop("pendiente", None) or dictado)
     if not pregunta:
         return
     with st.chat_message("user"):
         st.markdown(pregunta)
     with st.chat_message("assistant"):
         with st.spinner("Analizando las reseñas y noticias (en CPU puede tardar hasta un minuto)…"):
-            respuesta = ejecutar(responder, pregunta)
+            inicio = time.perf_counter()
+            cfg_chat = config_chat()
+            respuesta = ejecutar(responder, pregunta, cfg=cfg_chat)
+        registrar_uso(pregunta, respuesta, cfg_chat.llm_model, time.perf_counter() - inicio)
         if respuesta is not None:
-            mostrar_respuesta(respuesta)
+            mostrar_respuesta(respuesta, len(st.session_state.historial), nueva=True)
     st.session_state.historial.append((pregunta, respuesta))
 
 
@@ -188,11 +230,19 @@ st.caption("Reseñas reales de clientes de electrónica (Amazon Reviews 2023, ju
 
 with st.sidebar:
     st.markdown("### Configuración")
-    st.markdown(f"- LLM: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
+    st.selectbox("🧠 Modelo del chat", modelos_disponibles(), key="modelo_chat",
+                 help="Modelo que responde las preguntas en esta sesión. Con Ollama se listan los modelos "
+                      "instalados (descargue otros con `ollama pull`). No cambia el análisis guardado ni los "
+                      "embeddings; las respuestas validadas en la evaluación usan el modelo configurado.")
+    st.markdown(f"- LLM por defecto: `{cfg.llm_provider}` · `{cfg.llm_model}`\n"
                 f"- Embeddings: `{cfg.embeddings_provider}` · `{cfg.embeddings_model}`\n"
                 f"- Ventana: {cfg.descripcion_ventana()}")
+    st.toggle("🎙️ Modo voz", key="modo_voz",
+              help="Dictar preguntas y escuchar las respuestas (Chrome o Edge). El dictado usa el servicio de voz "
+                   "del navegador y necesita internet; la lectura en voz alta usa las voces del equipo.")
     if st.button("🔄 Actualizar tendencias"):
         datos_tendencias.clear()
+    st.caption("Las preguntas se registran sin datos personales para medir el uso de la demo.")
     if st.button("🧹 Limpiar conversación"):
         st.session_state.historial = []
 
